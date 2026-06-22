@@ -5,7 +5,6 @@
 //  Created by Сергей Бушков on 18.06.2026.
 //
 
-import Foundation
 import UIKit
 
 struct Tracker {
@@ -17,7 +16,7 @@ struct Tracker {
 }
 
 enum WeekDay: Int, CaseIterable {
-
+    
     case monday
     case tuesday
     case wednesday
@@ -25,23 +24,16 @@ enum WeekDay: Int, CaseIterable {
     case friday
     case saturday
     case sunday
-
+    
     var title: String {
         switch self {
-        case .monday:
-            return "Понедельник"
-        case .tuesday:
-            return "Вторник"
-        case .wednesday:
-            return "Среда"
-        case .thursday:
-            return "Четверг"
-        case .friday:
-            return "Пятница"
-        case .saturday:
-            return "Суббота"
-        case .sunday:
-            return "Воскресенье"
+        case .monday: "Понедельник"
+        case .tuesday: "Вторник"
+        case .wednesday: "Среда"
+        case .thursday: "Четверг"
+        case .friday: "Пятница"
+        case .saturday: "Суббота"
+        case .sunday: "Воскресенье"
         }
     }
 }

@@ -17,20 +17,20 @@ final class CreateTrackerViewController: UIViewController {
 
     private var selectedDays = Set<WeekDay>()
 
-    private let scrollView: UIScrollView = {
+    private lazy var scrollView: UIScrollView = {
         let scrollView = UIScrollView()
         scrollView.translatesAutoresizingMaskIntoConstraints = false
         scrollView.keyboardDismissMode = .interactive
         return scrollView
     }()
 
-    private let contentView: UIView = {
+    private lazy var contentView: UIView = {
         let view = UIView()
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
     }()
 
-    private let titleLabel: UILabel = {
+    private lazy var titleLabel: UILabel = {
         let label = UILabel()
         label.text = "Новая привычка"
         label.font = .systemFont(ofSize: 16, weight: .medium)
@@ -39,7 +39,7 @@ final class CreateTrackerViewController: UIViewController {
         return label
     }()
 
-    private let nameTextField: UITextField = {
+    private lazy var nameTextField: UITextField = {
         let textField = UITextField()
         textField.placeholder = "Введите название трекера"
         textField.backgroundColor = .systemGray6
@@ -54,7 +54,7 @@ final class CreateTrackerViewController: UIViewController {
         return textField
     }()
 
-    private let categoryButton: UIButton = {
+    private lazy var categoryButton: UIButton = {
         let button = UIButton(type: .system)
 
         var configuration = UIButton.Configuration.plain()
@@ -71,7 +71,7 @@ final class CreateTrackerViewController: UIViewController {
         return button
     }()
 
-    private let scheduleButton: UIButton = {
+    private lazy var scheduleButton: UIButton = {
         let button = UIButton(type: .system)
 
         var configuration = UIButton.Configuration.plain()
@@ -88,7 +88,7 @@ final class CreateTrackerViewController: UIViewController {
         return button
     }()
 
-    private let cancelButton: UIButton = {
+    private lazy var cancelButton: UIButton = {
         let button = UIButton(type: .system)
 
         button.setTitle("Отменить", for: .normal)
@@ -103,7 +103,7 @@ final class CreateTrackerViewController: UIViewController {
         return button
     }()
 
-    private let createButton: UIButton = {
+    private lazy var createButton: UIButton = {
         let button = UIButton(type: .system)
 
         button.setTitle("Создать", for: .normal)

@@ -11,28 +11,33 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     var window: UIWindow?
 
-    func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
-        guard let windowScene = (scene as? UIWindowScene) else { return }
-
+    func scene(
+        _ scene: UIScene,
+        willConnectTo session: UISceneSession,
+        options connectionOptions: UIScene.ConnectionOptions
+    ) {
+        guard let windowScene = scene as? UIWindowScene else { return }
+        
         let trackersViewController = TrackersViewController()
         trackersViewController.tabBarItem = makeTabBarItem(
             title: "Трекеры",
-            systemImageName: "record.circle.fill"
+            systemImageName: AppSymbol.trackers
         )
-
+        
         let statisticsViewController = StatisticsViewController()
         statisticsViewController.tabBarItem = makeTabBarItem(
             title: "Статистика",
-            imageName: "hare.fill"
+            imageName: AppSymbol.statistics
         )
-
+        
         let tabBarController = UITabBarController()
         tabBarController.viewControllers = [
             UINavigationController(rootViewController: trackersViewController),
             UINavigationController(rootViewController: statisticsViewController)
         ]
+        
         configureTabBarAppearance(tabBarController.tabBar)
-
+        
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = tabBarController
         window.makeKeyAndVisible()
@@ -76,14 +81,4 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         tabBar.standardAppearance = appearance
         tabBar.scrollEdgeAppearance = appearance
     }
-
-    func sceneDidDisconnect(_ scene: UIScene) {}
-
-    func sceneDidBecomeActive(_ scene: UIScene) {}
-
-    func sceneWillResignActive(_ scene: UIScene) {}
-
-    func sceneWillEnterForeground(_ scene: UIScene) {}
-
-    func sceneDidEnterBackground(_ scene: UIScene) {}
 }
