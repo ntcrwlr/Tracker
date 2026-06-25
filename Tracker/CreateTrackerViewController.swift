@@ -13,6 +13,14 @@ protocol CreateTrackerViewControllerDelegate: AnyObject {
 
 final class CreateTrackerViewController: UIViewController {
 
+    private enum MenuRow: Int, CaseIterable {
+        case category
+        case schedule
+    }
+
+    private static let fieldBackgroundColor = UIColor(red: 0.965, green: 0.969, blue: 0.976, alpha: 1)
+    private static let disabledButtonColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
+
     weak var delegate: CreateTrackerViewControllerDelegate?
 
     private var selectedDays = Set<WeekDay>()
@@ -42,9 +50,11 @@ final class CreateTrackerViewController: UIViewController {
     private lazy var nameTextField: UITextField = {
         let textField = UITextField()
         textField.placeholder = "Введите название трекера"
-        textField.backgroundColor = .systemGray6
+        textField.backgroundColor = Self.fieldBackgroundColor
         textField.layer.cornerRadius = 16
+        textField.layer.masksToBounds = true
         textField.returnKeyType = .done
+        textField.font = .systemFont(ofSize: 17)
         textField.translatesAutoresizingMaskIntoConstraints = false
 
         let paddingView = UIView(frame: CGRect(x: 0, y: 0, width: 16, height: 75))
@@ -54,85 +64,62 @@ final class CreateTrackerViewController: UIViewController {
         return textField
     }()
 
-    private lazy var categoryButton: UIButton = {
-        let button = UIButton(type: .system)
-
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = "Категория"
-        configuration.baseForegroundColor = .black
-
-        button.configuration = configuration
-        button.backgroundColor = .systemGray6
-        button.layer.masksToBounds = true
-        button.layer.cornerRadius = 16
-        button.layer.maskedCorners = [.layerMinXMinYCorner, .layerMaxXMinYCorner]
-        button.translatesAutoresizingMaskIntoConstraints = false
-
-        return button
+    private lazy var menuTableView: UITableView = {
+        let tableView = UITableView(frame: .zero, style: .plain)
+        tableView.translatesAutoresizingMaskIntoConstraints = false
+        tableView.isScrollEnabled = false
+        tableView.layer.cornerRadius = 16
+        tableView.layer.masksToBounds = true
+        tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
+        tableView.separatorColor = UIColor(red: 0.902, green: 0.902, blue: 0.922, alpha: 1)
+        tableView.backgroundColor = Self.fieldBackgroundColor
+        tableView.rowHeight = 75
+        tableView.dataSource = self
+        tableView.delegate = self
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "MenuCell")
+        return tableView
     }()
 
-    private lazy var scheduleButton: UIButton = {
-        let button = UIButton(type: .system)
-
-        var configuration = UIButton.Configuration.plain()
-        configuration.title = "Расписание"
-        configuration.baseForegroundColor = .black
-
-        button.configuration = configuration
-        button.backgroundColor = .systemGray6
-        button.layer.masksToBounds = true
-        button.layer.cornerRadius = 16
-        button.layer.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
-        button.translatesAutoresizingMaskIntoConstraints = false
-
-        return button
-    }()
+    private var menuTableViewHeightConstraint: NSLayoutConstraint?
 
     private lazy var cancelButton: UIButton = {
         let button = UIButton(type: .system)
-
         button.setTitle("Отменить", for: .normal)
         button.setTitleColor(.red, for: .normal)
-
+        button.backgroundColor = .white
         button.layer.cornerRadius = 16
         button.layer.borderWidth = 1
         button.layer.borderColor = UIColor.red.cgColor
-
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
         button.translatesAutoresizingMaskIntoConstraints = false
-
         return button
     }()
 
     private lazy var createButton: UIButton = {
         let button = UIButton(type: .system)
-
         button.setTitle("Создать", for: .normal)
         button.setTitleColor(.white, for: .normal)
-
-        button.backgroundColor = .systemGray3
+        button.backgroundColor = Self.disabledButtonColor
         button.layer.cornerRadius = 16
-
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.isEnabled = false
         button.translatesAutoresizingMaskIntoConstraints = false
-
         return button
     }()
 
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        configureView()
+        view.backgroundColor = .white
         setupSubviews()
         setupConstraints()
         setupActions()
         setupKeyboardHandling()
+        updateCreateButtonState()
     }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
-    }
-
-    private func configureView() {
-        view.backgroundColor = .white
     }
 
     private func scheduleText() -> String {
@@ -164,37 +151,17 @@ final class CreateTrackerViewController: UIViewController {
         scrollView.addSubview(contentView)
         contentView.addSubview(titleLabel)
         contentView.addSubview(nameTextField)
-        contentView.addSubview(categoryButton)
-        contentView.addSubview(scheduleButton)
+        contentView.addSubview(menuTableView)
     }
 
     private func setupActions() {
-        cancelButton.addTarget(
-            self,
-            action: #selector(cancelButtonTapped),
-            for: .touchUpInside
-        )
-
-        scheduleButton.addTarget(
-            self,
-            action: #selector(scheduleButtonTapped),
-            for: .touchUpInside
-        )
-
-        createButton.addTarget(
-            self,
-            action: #selector(createButtonTapped),
-            for: .touchUpInside
-        )
-
+        cancelButton.addTarget(self, action: #selector(cancelButtonTapped), for: .touchUpInside)
+        createButton.addTarget(self, action: #selector(createButtonTapped), for: .touchUpInside)
         nameTextField.delegate = self
     }
 
     private func setupKeyboardHandling() {
-        let tapGesture = UITapGestureRecognizer(
-            target: self,
-            action: #selector(dismissKeyboard)
-        )
+        let tapGesture = UITapGestureRecognizer(target: self, action: #selector(dismissKeyboard))
         tapGesture.cancelsTouchesInView = false
         view.addGestureRecognizer(tapGesture)
 
@@ -227,16 +194,10 @@ final class CreateTrackerViewController: UIViewController {
             nameTextField.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
             nameTextField.heightAnchor.constraint(equalToConstant: 75),
 
-            categoryButton.topAnchor.constraint(equalTo: nameTextField.bottomAnchor, constant: 24),
-            categoryButton.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            categoryButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            categoryButton.heightAnchor.constraint(equalToConstant: 75),
-
-            scheduleButton.topAnchor.constraint(equalTo: categoryButton.bottomAnchor, constant: 1),
-            scheduleButton.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            scheduleButton.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            scheduleButton.heightAnchor.constraint(equalToConstant: 75),
-            scheduleButton.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
+            menuTableView.topAnchor.constraint(equalTo: nameTextField.bottomAnchor, constant: 24),
+            menuTableView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            menuTableView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
+            menuTableView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
 
             cancelButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             cancelButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
@@ -248,6 +209,21 @@ final class CreateTrackerViewController: UIViewController {
             createButton.heightAnchor.constraint(equalToConstant: 60),
             createButton.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.43)
         ])
+
+        menuTableViewHeightConstraint = menuTableView.heightAnchor.constraint(equalToConstant: 150)
+        menuTableViewHeightConstraint?.isActive = true
+        updateMenuTableViewHeight()
+    }
+
+    private func updateMenuTableViewHeight() {
+        let scheduleRowHeight: CGFloat = selectedDays.isEmpty ? 75 : 91
+        menuTableViewHeightConstraint?.constant = 75 + scheduleRowHeight
+    }
+
+    private func updateCreateButtonState() {
+        let isEnabled = !selectedDays.isEmpty
+        createButton.isEnabled = isEnabled
+        createButton.backgroundColor = isEnabled ? .black : Self.disabledButtonColor
     }
 
     @objc
@@ -257,7 +233,8 @@ final class CreateTrackerViewController: UIViewController {
 
     @objc
     private func createButtonTapped() {
-        guard let title = nameTextField.text,
+        guard createButton.isEnabled,
+              let title = nameTextField.text,
               !title.isEmpty else {
             return
         }
@@ -306,17 +283,84 @@ final class CreateTrackerViewController: UIViewController {
     }
 }
 
+extension CreateTrackerViewController: UITableViewDataSource {
+
+    func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+        MenuRow.allCases.count
+    }
+
+    func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "MenuCell", for: indexPath)
+        let row = MenuRow(rawValue: indexPath.row)
+
+        switch row {
+        case .category:
+            var configuration = UIListContentConfiguration.cell()
+            configuration.text = "Категория"
+            configuration.textProperties.font = .systemFont(ofSize: 17)
+            configuration.textProperties.color = .black
+            cell.contentConfiguration = configuration
+
+        case .schedule:
+            var configuration = UIListContentConfiguration.subtitleCell()
+            configuration.text = "Расписание"
+            configuration.textProperties.font = .systemFont(ofSize: 17)
+            configuration.textProperties.color = .black
+
+            let subtitle = scheduleText()
+            configuration.secondaryText = subtitle.isEmpty ? nil : subtitle
+            configuration.secondaryTextProperties.font = .systemFont(ofSize: 17)
+            configuration.secondaryTextProperties.color = UIColor(
+                red: 0.682,
+                green: 0.686,
+                blue: 0.706,
+                alpha: 1
+            )
+            cell.contentConfiguration = configuration
+
+        case .none:
+            break
+        }
+
+        cell.backgroundColor = Self.fieldBackgroundColor
+        cell.selectionStyle = row == .schedule ? .default : .none
+        cell.accessoryType = .disclosureIndicator
+
+        return cell
+    }
+}
+
+extension CreateTrackerViewController: UITableViewDelegate {
+
+    func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        guard MenuRow(rawValue: indexPath.row) == .schedule, !selectedDays.isEmpty else {
+            return 75
+        }
+
+        return 91
+    }
+
+    func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        tableView.deselectRow(at: indexPath, animated: true)
+
+        guard MenuRow(rawValue: indexPath.row) == .schedule else { return }
+
+        scheduleButtonTapped()
+    }
+}
+
 extension CreateTrackerViewController: ScheduleViewControllerDelegate {
+
     func didSelectDays(_ days: Set<WeekDay>) {
         selectedDays = days
-
-        var configuration = scheduleButton.configuration ?? UIButton.Configuration.plain()
-        configuration.subtitle = scheduleText().isEmpty ? nil : scheduleText()
-        scheduleButton.configuration = configuration
+        updateMenuTableViewHeight()
+        menuTableView.reloadData()
+        updateCreateButtonState()
     }
 }
 
 extension CreateTrackerViewController: UITextFieldDelegate {
+
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         textField.resignFirstResponder()
         return true
