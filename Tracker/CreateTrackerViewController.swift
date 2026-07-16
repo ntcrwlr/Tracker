@@ -17,8 +17,24 @@ final class CreateTrackerViewController: UIViewController {
         case category
         case schedule
     }
+    
+    private enum CollectionSection: Int, CaseIterable {
+        case emoji
+        case color
 
-    private static let fieldBackgroundColor = UIColor(red: 0.965, green: 0.969, blue: 0.976, alpha: 1)
+        var title: String {
+            switch self {
+            case .emoji:
+                return "Emoji"
+            case .color:
+                return "Цвет"
+            }
+        }
+    }
+    
+    private var selectedEmojiIndexPath: IndexPath?
+    private var selectedColorIndexPath: IndexPath?
+
     private static let disabledButtonColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
 
     weak var delegate: CreateTrackerViewControllerDelegate?
@@ -50,8 +66,8 @@ final class CreateTrackerViewController: UIViewController {
     private lazy var nameTextField: UITextField = {
         let textField = UITextField()
         textField.placeholder = "Введите название трекера"
-        textField.backgroundColor = Self.fieldBackgroundColor
-        textField.layer.cornerRadius = 16
+        textField.backgroundColor = AppDesign.containerBackgroundColor
+        textField.layer.cornerRadius = AppDesign.containerCornerRadius
         textField.layer.masksToBounds = true
         textField.returnKeyType = .done
         textField.font = .systemFont(ofSize: 17)
@@ -64,15 +80,20 @@ final class CreateTrackerViewController: UIViewController {
         return textField
     }()
 
+    private lazy var menuContainerView: UIView = {
+        let view = UIView()
+        view.backgroundColor = AppDesign.containerBackgroundColor
+        view.layer.cornerRadius = AppDesign.containerCornerRadius
+        view.layer.masksToBounds = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
+    }()
+
     private lazy var menuTableView: UITableView = {
         let tableView = UITableView(frame: .zero, style: .plain)
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        tableView.isScrollEnabled = false
-        tableView.layer.cornerRadius = 16
-        tableView.layer.masksToBounds = true
-        tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
-        tableView.separatorColor = UIColor(red: 0.902, green: 0.902, blue: 0.922, alpha: 1)
-        tableView.backgroundColor = Self.fieldBackgroundColor
+        AppDesign.configureTableContainer(tableView)
+        tableView.backgroundColor = AppDesign.containerBackgroundColor
         tableView.rowHeight = 75
         tableView.dataSource = self
         tableView.delegate = self
@@ -81,6 +102,76 @@ final class CreateTrackerViewController: UIViewController {
     }()
 
     private var menuTableViewHeightConstraint: NSLayoutConstraint?
+    private var collectionViewHeightConstraint: NSLayoutConstraint?
+    
+    private let emojis = [
+        "🙂", "😻", "🌺", "🐶", "❤️", "😱",
+        "😇", "😡", "🥶", "🤔", "🙌", "🍔",
+        "🥦", "🏓", "🥇", "🎸", "🏝", "😪"
+    ]
+
+    private let colors: [UIColor] = [
+        UIColor(named: "ColorSelection1")!,
+        UIColor(named: "ColorSelection2")!,
+        UIColor(named: "ColorSelection3")!,
+        UIColor(named: "ColorSelection4")!,
+        UIColor(named: "ColorSelection5")!,
+        UIColor(named: "ColorSelection6")!,
+        UIColor(named: "ColorSelection7")!,
+        UIColor(named: "ColorSelection8")!,
+        UIColor(named: "ColorSelection9")!,
+        UIColor(named: "ColorSelection10")!,
+        UIColor(named: "ColorSelection11")!,
+        UIColor(named: "ColorSelection12")!,
+        UIColor(named: "ColorSelection13")!,
+        UIColor(named: "ColorSelection14")!,
+        UIColor(named: "ColorSelection15")!,
+        UIColor(named: "ColorSelection16")!,
+        UIColor(named: "ColorSelection17")!,
+        UIColor(named: "ColorSelection18")!
+    ]
+    
+    private lazy var collectionView: UICollectionView = {
+
+        let layout = UICollectionViewFlowLayout()
+
+        // Отступы секции от краев коллекции (левый и правый — по 18)
+        layout.sectionInset = UIEdgeInsets(top: 24, left: 18, bottom: 24, right: 18)
+
+        // Минимальное расстояние между строками
+        layout.minimumLineSpacing = 0
+
+        // Минимальное расстояние между элементами в одном ряду
+        layout.minimumInteritemSpacing = 5
+
+
+        let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
+
+        collectionView.translatesAutoresizingMaskIntoConstraints = false
+        collectionView.backgroundColor = .white
+        collectionView.allowsMultipleSelection = true
+
+        collectionView.dataSource = self
+        collectionView.delegate = self
+
+        collectionView.register(
+            EmojiCollectionViewCell.self,
+            forCellWithReuseIdentifier: EmojiCollectionViewCell.reuseIdentifier
+        )
+
+        collectionView.register(
+            ColorCollectionViewCell.self,
+            forCellWithReuseIdentifier: ColorCollectionViewCell.reuseIdentifier
+        )
+
+        collectionView.register(
+            CollectionHeaderView.self,
+            forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
+            withReuseIdentifier: CollectionHeaderView.reuseIdentifier
+        )
+
+        return collectionView
+    }()
 
     private lazy var cancelButton: UIButton = {
         let button = UIButton(type: .system)
@@ -117,6 +208,15 @@ final class CreateTrackerViewController: UIViewController {
         setupKeyboardHandling()
         updateCreateButtonState()
     }
+    
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        
+        updateCollectionLayout()
+        collectionView.layoutIfNeeded()
+        collectionViewHeightConstraint?.constant =
+        collectionView.collectionViewLayout.collectionViewContentSize.height
+    }
 
     deinit {
         NotificationCenter.default.removeObserver(self)
@@ -151,13 +251,26 @@ final class CreateTrackerViewController: UIViewController {
         scrollView.addSubview(contentView)
         contentView.addSubview(titleLabel)
         contentView.addSubview(nameTextField)
-        contentView.addSubview(menuTableView)
+        contentView.addSubview(menuContainerView)
+        menuContainerView.addSubview(menuTableView)
+        contentView.addSubview(collectionView)
     }
 
     private func setupActions() {
         cancelButton.addTarget(self, action: #selector(cancelButtonTapped), for: .touchUpInside)
         createButton.addTarget(self, action: #selector(createButtonTapped), for: .touchUpInside)
         nameTextField.delegate = self
+        
+        nameTextField.addTarget(
+            self,
+            action: #selector(textFieldDidChange),
+            for: .editingChanged
+        )
+    }
+    
+    @objc
+    private func textFieldDidChange() {
+        updateCreateButtonState()
     }
 
     private func setupKeyboardHandling() {
@@ -194,11 +307,20 @@ final class CreateTrackerViewController: UIViewController {
             nameTextField.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
             nameTextField.heightAnchor.constraint(equalToConstant: 75),
 
-            menuTableView.topAnchor.constraint(equalTo: nameTextField.bottomAnchor, constant: 24),
-            menuTableView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
-            menuTableView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
-            menuTableView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
+            menuContainerView.topAnchor.constraint(equalTo: nameTextField.bottomAnchor, constant: 24),
+            menuContainerView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 16),
+            menuContainerView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -16),
 
+            menuTableView.topAnchor.constraint(equalTo: menuContainerView.topAnchor),
+            menuTableView.leadingAnchor.constraint(equalTo: menuContainerView.leadingAnchor),
+            menuTableView.trailingAnchor.constraint(equalTo: menuContainerView.trailingAnchor),
+            menuTableView.bottomAnchor.constraint(equalTo: menuContainerView.bottomAnchor),
+
+            collectionView.topAnchor.constraint(equalTo: menuContainerView.bottomAnchor, constant: 32),
+            collectionView.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 28),
+            collectionView.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -28),
+            collectionView.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -16),
+            
             cancelButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
             cancelButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
             cancelButton.heightAnchor.constraint(equalToConstant: 60),
@@ -209,19 +331,71 @@ final class CreateTrackerViewController: UIViewController {
             createButton.heightAnchor.constraint(equalToConstant: 60),
             createButton.widthAnchor.constraint(equalTo: view.widthAnchor, multiplier: 0.43)
         ])
+        
+        collectionViewHeightConstraint = collectionView.heightAnchor.constraint(equalToConstant: 1)
+        collectionViewHeightConstraint?.isActive = true
 
         menuTableViewHeightConstraint = menuTableView.heightAnchor.constraint(equalToConstant: 150)
         menuTableViewHeightConstraint?.isActive = true
         updateMenuTableViewHeight()
     }
 
+    private func makeMenuCellConfiguration(
+        title: String,
+        subtitle: String? = nil
+    ) -> UIListContentConfiguration {
+        if let subtitle, !subtitle.isEmpty {
+            var configuration = UIListContentConfiguration.subtitleCell()
+            configuration.text = title
+            configuration.secondaryText = subtitle
+            configuration.textProperties.font = .systemFont(ofSize: 17)
+            configuration.textProperties.color = .black
+            configuration.secondaryTextProperties.font = .systemFont(ofSize: 17)
+            configuration.secondaryTextProperties.color = UIColor(
+                red: 0.682,
+                green: 0.686,
+                blue: 0.706,
+                alpha: 1
+            )
+            return configuration
+        }
+
+        var configuration = UIListContentConfiguration.cell()
+        configuration.text = title
+        configuration.textProperties.font = .systemFont(ofSize: 17)
+        configuration.textProperties.color = .black
+        return configuration
+    }
+
     private func updateMenuTableViewHeight() {
         let scheduleRowHeight: CGFloat = selectedDays.isEmpty ? 75 : 91
         menuTableViewHeightConstraint?.constant = 75 + scheduleRowHeight
     }
+    
+    private func updateCollectionLayout() {
+        let totalWidth = collectionView.frame.width
+        let itemWidth: CGFloat = 52
+
+        let availableSpace = totalWidth - 18 * 2
+        let spacing = (availableSpace - itemWidth * 6) / 5
+
+        if let layout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout {
+            layout.minimumInteritemSpacing = spacing
+            layout.minimumLineSpacing = spacing
+        }
+    }
 
     private func updateCreateButtonState() {
-        let isEnabled = !selectedDays.isEmpty
+        let hasName = !(nameTextField.text?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        let hasSchedule = !selectedDays.isEmpty
+        let hasEmoji = selectedEmojiIndexPath != nil
+        let hasColor = selectedColorIndexPath != nil
+        let isEnabled =
+            hasName &&
+            hasSchedule &&
+            hasEmoji &&
+            hasColor
+
         createButton.isEnabled = isEnabled
         createButton.backgroundColor = isEnabled ? .black : Self.disabledButtonColor
     }
@@ -238,12 +412,19 @@ final class CreateTrackerViewController: UIViewController {
               !title.isEmpty else {
             return
         }
+        
+        guard
+            let emojiIndex = selectedEmojiIndexPath?.item,
+            let colorIndex = selectedColorIndexPath?.item
+        else {
+            return
+        }
 
         let tracker = Tracker(
             id: UUID(),
             title: title,
-            color: .systemBlue,
-            emoji: "⭐️",
+            color: colors[colorIndex],
+            emoji: emojis[emojiIndex],
             schedule: Array(selectedDays)
         )
 
@@ -295,34 +476,23 @@ extension CreateTrackerViewController: UITableViewDataSource {
 
         switch row {
         case .category:
-            var configuration = UIListContentConfiguration.cell()
-            configuration.text = "Категория"
-            configuration.textProperties.font = .systemFont(ofSize: 17)
-            configuration.textProperties.color = .black
-            cell.contentConfiguration = configuration
+            cell.contentConfiguration = makeMenuCellConfiguration(title: "Категория")
 
         case .schedule:
-            var configuration = UIListContentConfiguration.subtitleCell()
-            configuration.text = "Расписание"
-            configuration.textProperties.font = .systemFont(ofSize: 17)
-            configuration.textProperties.color = .black
-
             let subtitle = scheduleText()
-            configuration.secondaryText = subtitle.isEmpty ? nil : subtitle
-            configuration.secondaryTextProperties.font = .systemFont(ofSize: 17)
-            configuration.secondaryTextProperties.color = UIColor(
-                red: 0.682,
-                green: 0.686,
-                blue: 0.706,
-                alpha: 1
+            cell.contentConfiguration = makeMenuCellConfiguration(
+                title: "Расписание",
+                subtitle: subtitle.isEmpty ? nil : subtitle
             )
-            cell.contentConfiguration = configuration
 
         case .none:
             break
         }
 
-        cell.backgroundColor = Self.fieldBackgroundColor
+        var background = UIBackgroundConfiguration.clear()
+        background.backgroundColor = .clear
+        cell.backgroundConfiguration = background
+        cell.backgroundColor = .clear
         cell.selectionStyle = row == .schedule ? .default : .none
         cell.accessoryType = .disclosureIndicator
 
@@ -331,6 +501,10 @@ extension CreateTrackerViewController: UITableViewDataSource {
 }
 
 extension CreateTrackerViewController: UITableViewDelegate {
+
+    func tableView(_ tableView: UITableView, willDisplay cell: UITableViewCell, forRowAt indexPath: IndexPath) {
+        AppDesign.applyCellAppearance(to: cell, at: indexPath, in: tableView)
+    }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
         guard MenuRow(rawValue: indexPath.row) == .schedule, !selectedDays.isEmpty else {
@@ -364,5 +538,137 @@ extension CreateTrackerViewController: UITextFieldDelegate {
     func textFieldShouldReturn(_ textField: UITextField) -> Bool {
         textField.resignFirstResponder()
         return true
+    }
+}
+
+extension CreateTrackerViewController: UICollectionViewDataSource {
+
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
+        CollectionSection.allCases.count
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        numberOfItemsInSection section: Int
+    ) -> Int {
+        switch CollectionSection(rawValue: section)! {
+        case .emoji:
+            return emojis.count
+        case .color:
+            return colors.count
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        cellForItemAt indexPath: IndexPath
+    ) -> UICollectionViewCell {
+        switch CollectionSection(rawValue: indexPath.section)! {
+        case .emoji:
+            guard let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: EmojiCollectionViewCell.reuseIdentifier,
+                for: indexPath
+            ) as? EmojiCollectionViewCell else {
+                return UICollectionViewCell()
+            }
+            cell.configure(
+                with: emojis[indexPath.item],
+                isSelected: selectedEmojiIndexPath == indexPath
+            )
+            return cell
+        case .color:
+            guard let cell = collectionView.dequeueReusableCell(
+                withReuseIdentifier: ColorCollectionViewCell.reuseIdentifier,
+                for: indexPath
+            ) as? ColorCollectionViewCell else {
+                return UICollectionViewCell()
+            }
+            cell.configure(
+                with: colors[indexPath.item],
+                isSelected: selectedColorIndexPath == indexPath
+            )
+            return cell
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        viewForSupplementaryElementOfKind kind: String,
+        at indexPath: IndexPath
+    ) -> UICollectionReusableView {
+        guard let header = collectionView.dequeueReusableSupplementaryView(
+            ofKind: kind,
+            withReuseIdentifier: CollectionHeaderView.reuseIdentifier,
+            for: indexPath
+        ) as? CollectionHeaderView else {
+
+            return UICollectionReusableView()
+        }
+        header.configure(
+            title: CollectionSection(rawValue: indexPath.section)!.title
+        )
+        return header
+    }
+}
+
+extension CreateTrackerViewController: UICollectionViewDelegateFlowLayout {
+    
+    // 1. Жестко задаем квадратный размер 52x52, чтобы ячейки не вытягивались в прямоугольники
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, sizeForItemAt indexPath: IndexPath) -> CGSize {
+        return CGSize(width: 52, height: 52)
+    }
+    
+    // 2. Отступы секции: сверху/снизу по 24, а слева/справа по 18 пунктов от краев экрана
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
+        return UIEdgeInsets(top: 24, left: 0, bottom: 24, right: 0)
+    }
+    
+    // 3. Расстояние между СТРОКАМИ (вертикальный отступ) — делаем его равным горизонтальному
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumLineSpacingForSectionAt section: Int) -> CGFloat {
+        return 0
+    }
+    
+    // 4. Минимальное расстояние между МЕЖДУ ЯЧЕЙКАМИ (горизонтальный отступ)
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, minimumInteritemSpacingForSectionAt section: Int) -> CGFloat {
+        return 5
+    }
+    
+    // ДОБАВИТЬ этот метод внутрь UICollectionViewDelegateFlowLayout
+    func collectionView(_ collectionView: UICollectionView, layout collectionViewLayout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
+        // Высота заголовка 30 пунктов (подстройте под ваш макет, если нужно больше отступа сверху)
+        return CGSize(width: collectionView.frame.width, height: 20)
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        didSelectItemAt indexPath: IndexPath
+    ) {
+        guard let section = CollectionSection(rawValue: indexPath.section) else {
+            return
+        }
+
+        switch section {
+        case .emoji:
+            let previousIndexPath = selectedEmojiIndexPath
+            selectedEmojiIndexPath = indexPath
+
+            var indexPathsToReload = [indexPath]
+            if let previousIndexPath, previousIndexPath != indexPath {
+                indexPathsToReload.append(previousIndexPath)
+            }
+            collectionView.reloadItems(at: indexPathsToReload)
+
+        case .color:
+            let previousIndexPath = selectedColorIndexPath
+            selectedColorIndexPath = indexPath
+
+            var indexPathsToReload = [indexPath]
+            if let previousIndexPath, previousIndexPath != indexPath {
+                indexPathsToReload.append(previousIndexPath)
+            }
+            collectionView.reloadItems(at: indexPathsToReload)
+        }
+
+        updateCreateButtonState()
     }
 }
