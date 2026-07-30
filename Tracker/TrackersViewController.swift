@@ -1,5 +1,5 @@
 //
-//  ViewController.swift
+//  TrackersViewController.swift
 //  Tracker
 //
 //  Created by Сергей Бушков on 07.06.2026.
@@ -11,29 +11,12 @@ final class TrackersViewController: UIViewController {
 
     private static let defaultCategoryTitle = "Важное"
 
-    var categories: [TrackerCategory] = [
-        TrackerCategory(
-            title: defaultCategoryTitle,
-            trackers: [
-                Tracker(
-                    id: UUID(),
-                    title: "Пить воду",
-                    color: .systemBlue,
-                    emoji: "💧",
-                    schedule: [.monday, .tuesday, .wednesday, .thursday, .friday]
-                ),
-                Tracker(
-                    id: UUID(),
-                    title: "Прогулка",
-                    color: .systemGreen,
-                    emoji: "🚶",
-                    schedule: [.saturday, .sunday]
-                )
-            ]
-        )
-    ]
+    var categories: [TrackerCategory] = []
     var completedTrackers: [TrackerRecord] = []
     var currentDate = Date()
+
+    private lazy var categoryStore = TrackerCategoryStore(context: CoreDataStack.shared.context)
+    private lazy var recordStore = TrackerRecordStore(context: CoreDataStack.shared.context)
 
     private var completedTrackerIDs = Set<UUID>()
     private var searchText = ""
@@ -57,14 +40,16 @@ final class TrackersViewController: UIViewController {
         super.viewDidLoad()
         view.backgroundColor = .white
 
+        categoryStore.delegate = self
+        recordStore.delegate = self
+
         setupNavigationBar()
         setupViews()
         setupConstraints()
         setupCollectionView()
 
         datePicker.date = currentDate
-        updateCompletedTrackerIDs()
-        updateVisibleTrackers()
+        reloadDataFromStore()
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -140,6 +125,8 @@ final class TrackersViewController: UIViewController {
         picker.datePickerMode = .date
         picker.preferredDatePickerStyle = .compact
         picker.locale = Locale(identifier: "ru_RU")
+        picker.backgroundColor = .clear
+        picker.tintColor = .black
         return picker
     }()
 
@@ -240,6 +227,17 @@ final class TrackersViewController: UIViewController {
         ])
     }
 
+    private func reloadDataFromStore() {
+        do {
+            categories = try categoryStore.fetchCategories()
+            completedTrackers = try recordStore.fetchRecords()
+            updateCompletedTrackerIDs()
+            updateVisibleTrackers()
+        } catch {
+            assertionFailure("Failed to load data: \(error)")
+        }
+    }
+
     private func updateVisibleTrackers() {
         let isEmpty = visibleTrackers.isEmpty
         emptyStateStackView.isHidden = !isEmpty
@@ -268,23 +266,21 @@ final class TrackersViewController: UIViewController {
     private func toggleTracker(_ tracker: Tracker) {
         guard !isFutureDate(currentDate) else { return }
 
-        if completedTrackerIDs.contains(tracker.id) {
-            completedTrackers = completedTrackers.filter {
-                !($0.trackerID == tracker.id &&
-                  Calendar.current.isDate($0.date, inSameDayAs: currentDate))
-            }
-            completedTrackerIDs.remove(tracker.id)
-        } else {
-            completedTrackers = completedTrackers + [
-                TrackerRecord(
-                    trackerID: tracker.id,
-                    date: currentDate
-                )
-            ]
-            completedTrackerIDs.insert(tracker.id)
-        }
+        let record = TrackerRecord(
+            trackerID: tracker.id,
+            date: currentDate
+        )
 
-        collectionView.reloadData()
+        do {
+            if completedTrackerIDs.contains(tracker.id) {
+                try recordStore.deleteRecord(record)
+            } else {
+                try recordStore.addRecord(record)
+            }
+            reloadDataFromStore()
+        } catch {
+            assertionFailure("Failed to toggle tracker: \(error)")
+        }
     }
 
     private func isFutureDate(_ date: Date) -> Bool {
@@ -292,22 +288,12 @@ final class TrackersViewController: UIViewController {
     }
 
     func addTracker(_ tracker: Tracker, toCategoryWithTitle title: String) {
-        if let categoryIndex = categories.firstIndex(where: { $0.title == title }) {
-            let currentCategory = categories[categoryIndex]
-            let updatedCategory = TrackerCategory(
-                title: currentCategory.title,
-                trackers: currentCategory.trackers + [tracker]
-            )
-            categories = categories.enumerated().map { index, category in
-                index == categoryIndex ? updatedCategory : category
-            }
-        } else {
-            categories = categories + [
-                TrackerCategory(title: title, trackers: [tracker])
-            ]
+        do {
+            try categoryStore.addTracker(tracker, toCategoryTitle: title)
+            reloadDataFromStore()
+        } catch {
+            assertionFailure("Failed to save tracker: \(error)")
         }
-
-        updateVisibleTrackers()
     }
 
     @objc private func datePickerValueChanged() {
@@ -386,5 +372,12 @@ extension TrackersViewController: CreateTrackerViewControllerDelegate {
 
     func didCreateTracker(_ tracker: Tracker) {
         addTracker(tracker, toCategoryWithTitle: Self.defaultCategoryTitle)
+    }
+}
+
+extension TrackersViewController: StoreDelegate {
+
+    func storeDidUpdate() {
+        reloadDataFromStore()
     }
 }
