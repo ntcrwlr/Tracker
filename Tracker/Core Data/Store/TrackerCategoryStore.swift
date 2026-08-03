@@ -75,6 +75,10 @@ final class TrackerCategoryStore: NSObject {
         }
     }
 
+    func addCategory(title: String) throws {
+        _ = try fetchOrCreateCategory(title: title)
+    }
+
     private func fetchOrCreateCategory(title: String) throws -> TrackerCategoryCoreData {
         let request = TrackerCategoryCoreData.fetchRequest()
         request.predicate = NSPredicate(format: "title == %@", title)

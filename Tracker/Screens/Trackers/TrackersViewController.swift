@@ -370,8 +370,8 @@ extension TrackersViewController: UICollectionViewDelegateFlowLayout {
 
 extension TrackersViewController: CreateTrackerViewControllerDelegate {
 
-    func didCreateTracker(_ tracker: Tracker) {
-        addTracker(tracker, toCategoryWithTitle: Self.defaultCategoryTitle)
+    func didCreateTracker(_ tracker: Tracker, categoryTitle: String) {
+        addTracker(tracker, toCategoryWithTitle: categoryTitle)
     }
 }
 

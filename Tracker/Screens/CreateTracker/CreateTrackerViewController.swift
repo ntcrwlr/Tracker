@@ -8,7 +8,7 @@
 import UIKit
 
 protocol CreateTrackerViewControllerDelegate: AnyObject {
-    func didCreateTracker(_ tracker: Tracker)
+    func didCreateTracker(_ tracker: Tracker, categoryTitle: String)
 }
 
 final class CreateTrackerViewController: UIViewController {
@@ -34,6 +34,7 @@ final class CreateTrackerViewController: UIViewController {
     
     private var selectedEmojiIndexPath: IndexPath?
     private var selectedColorIndexPath: IndexPath?
+    private var selectedCategoryTitle: String?
 
     private static let disabledButtonColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
 
@@ -351,8 +352,9 @@ final class CreateTrackerViewController: UIViewController {
     }
 
     private func updateMenuTableViewHeight() {
+        let categoryRowHeight: CGFloat = selectedCategoryTitle == nil ? 75 : 91
         let scheduleRowHeight: CGFloat = selectedDays.isEmpty ? 75 : 91
-        menuTableViewHeightConstraint?.constant = 75 + scheduleRowHeight
+        menuTableViewHeightConstraint?.constant = categoryRowHeight + scheduleRowHeight
     }
     
     private func updateCollectionLayout() {
@@ -370,11 +372,13 @@ final class CreateTrackerViewController: UIViewController {
 
     private func updateCreateButtonState() {
         let hasName = !(nameTextField.text?.trimmingCharacters(in: .whitespaces).isEmpty ?? true)
+        let hasCategory = selectedCategoryTitle != nil
         let hasSchedule = !selectedDays.isEmpty
         let hasEmoji = selectedEmojiIndexPath != nil
         let hasColor = selectedColorIndexPath != nil
         let isEnabled =
             hasName &&
+            hasCategory &&
             hasSchedule &&
             hasEmoji &&
             hasColor
@@ -392,7 +396,8 @@ final class CreateTrackerViewController: UIViewController {
     private func createButtonTapped() {
         guard createButton.isEnabled,
               let title = nameTextField.text,
-              !title.isEmpty else {
+              !title.isEmpty,
+              let categoryTitle = selectedCategoryTitle else {
             return
         }
         
@@ -411,8 +416,19 @@ final class CreateTrackerViewController: UIViewController {
             schedule: Array(selectedDays)
         )
 
-        delegate?.didCreateTracker(tracker)
+        delegate?.didCreateTracker(tracker, categoryTitle: categoryTitle)
         dismiss(animated: true)
+    }
+
+    @objc
+    private func categoryButtonTapped() {
+        let viewModel = CategoryListViewModel(
+            categoryStore: TrackerCategoryStore(context: CoreDataStack.shared.context),
+            selectedCategoryTitle: selectedCategoryTitle
+        )
+        let categoryViewController = CategoryListViewController(viewModel: viewModel)
+        categoryViewController.delegate = self
+        present(categoryViewController, animated: true)
     }
 
     @objc
@@ -459,7 +475,10 @@ extension CreateTrackerViewController: UITableViewDataSource {
 
         switch row {
         case .category:
-            cell.contentConfiguration = makeMenuCellConfiguration(title: "Категория")
+            cell.contentConfiguration = makeMenuCellConfiguration(
+                title: "Категория",
+                subtitle: selectedCategoryTitle
+            )
 
         case .schedule:
             let subtitle = scheduleText()
@@ -476,7 +495,7 @@ extension CreateTrackerViewController: UITableViewDataSource {
         background.backgroundColor = .clear
         cell.backgroundConfiguration = background
         cell.backgroundColor = .clear
-        cell.selectionStyle = row == .schedule ? .default : .none
+        cell.selectionStyle = .default
         cell.accessoryType = .disclosureIndicator
 
         return cell
@@ -490,19 +509,40 @@ extension CreateTrackerViewController: UITableViewDelegate {
     }
 
     func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
-        guard MenuRow(rawValue: indexPath.row) == .schedule, !selectedDays.isEmpty else {
+        switch MenuRow(rawValue: indexPath.row) {
+        case .category where selectedCategoryTitle != nil:
+            return 91
+        case .schedule where !selectedDays.isEmpty:
+            return 91
+        default:
             return 75
         }
-
-        return 91
     }
 
     func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
         tableView.deselectRow(at: indexPath, animated: true)
 
-        guard MenuRow(rawValue: indexPath.row) == .schedule else { return }
+        switch MenuRow(rawValue: indexPath.row) {
+        case .category:
+            categoryButtonTapped()
+        case .schedule:
+            scheduleButtonTapped()
+        case .none:
+            break
+        }
+    }
+}
 
-        scheduleButtonTapped()
+extension CreateTrackerViewController: CategoryListViewControllerDelegate {
+
+    func didSelectCategory(title: String) {
+        selectedCategoryTitle = title
+        updateMenuTableViewHeight()
+        menuTableView.reloadRows(
+            at: [IndexPath(row: MenuRow.category.rawValue, section: 0)],
+            with: .automatic
+        )
+        updateCreateButtonState()
     }
 }
 

@@ -9,9 +9,7 @@ import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
-    private enum Constants {
-        static let hasSeenOnboardingKey = "hasSeenOnboarding"
-    }
+    static let hasSeenOnboardingKey = "hasSeenOnboarding"
 
     var window: UIWindow?
 
@@ -25,7 +23,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let window = UIWindow(windowScene: windowScene)
         self.window = window
 
-        if UserDefaults.standard.bool(forKey: Constants.hasSeenOnboardingKey) {
+        if UserDefaults.standard.bool(forKey: Self.hasSeenOnboardingKey) {
             window.rootViewController = makeTabBarController()
         } else {
             window.rootViewController = makeOnboardingViewController()
