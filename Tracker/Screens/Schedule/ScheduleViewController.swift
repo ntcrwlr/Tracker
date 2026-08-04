@@ -26,15 +26,33 @@ final class ScheduleViewController: UIViewController {
     private let titleLabel: UILabel = {
         let label = UILabel()
         label.text = "Расписание"
-        label.font = .systemFont(ofSize: 16,
-                                 weight: .medium)
+        label.font = .systemFont(ofSize: 16, weight: .medium)
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
+    }()
+
+    private let tableContainerView: UIView = {
+        let view = UIView()
+        
+        view.layer.masksToBounds = true
+        view.translatesAutoresizingMaskIntoConstraints = false
+        return view
     }()
 
     private let tableView = UITableView()
     weak var delegate: ScheduleViewControllerDelegate?
     private var selectedDays = Set<WeekDay>()
+
+    private let doneButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle("Готово", for: .normal)
+        button.setTitleColor(.white, for: .normal)
+        button.backgroundColor = .black
+        button.layer.cornerRadius = 16
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        return button
+    }()
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -46,16 +64,16 @@ final class ScheduleViewController: UIViewController {
         setupConstraints()
         setupActions()
     }
-    
+
     @objc
     private func doneButtonTapped() {
         delegate?.didSelectDays(selectedDays)
         dismiss(animated: true)
     }
-    
-    private func setupTableView() {
 
+    private func setupTableView() {
         tableView.translatesAutoresizingMaskIntoConstraints = false
+        
 
         tableView.register(
             ScheduleCell.self,
@@ -63,20 +81,9 @@ final class ScheduleViewController: UIViewController {
         )
         tableView.dataSource = self
         tableView.delegate = self
-
         tableView.rowHeight = 75
     }
-    
-    private let doneButton: UIButton = {
-        let button = UIButton(type: .system)
-        button.setTitle("Готово", for: .normal)
-        button.setTitleColor(.white, for: .normal)
-        button.backgroundColor = .black
-        button.layer.cornerRadius = 16
-        button.translatesAutoresizingMaskIntoConstraints = false
-        return button
-    }()
-    
+
     private func setupActions() {
         doneButton.addTarget(
             self,
@@ -84,60 +91,35 @@ final class ScheduleViewController: UIViewController {
             for: .touchUpInside
         )
     }
-    
+
     private func setupViews() {
         view.addSubview(titleLabel)
-        view.addSubview(tableView)
+        view.addSubview(tableContainerView)
+        tableContainerView.addSubview(tableView)
         view.addSubview(doneButton)
     }
-    
+
     private func setupConstraints() {
-
         NSLayoutConstraint.activate([
-            titleLabel.centerXAnchor.constraint(
-                equalTo: view.centerXAnchor
-            ),
-            titleLabel.topAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.topAnchor,
-                constant: 27
-            ),
-            tableView.topAnchor.constraint(
-                equalTo: titleLabel.bottomAnchor,
-                constant: 38
-            ),
-            tableView.leadingAnchor.constraint(
-                equalTo: view.leadingAnchor,
-                constant: 16
-            ),
-            tableView.trailingAnchor.constraint(
-                equalTo: view.trailingAnchor,
-                constant: -16
-            ),
-            tableView.heightAnchor.constraint(
-                equalToConstant: 75 * 7
-            ),
-            doneButton.leadingAnchor.constraint(
-                equalTo: view.leadingAnchor,
-                constant: 20
-            ),
+            titleLabel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            titleLabel.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 27),
 
-            doneButton.trailingAnchor.constraint(
-                equalTo: view.trailingAnchor,
-                constant: -20
-            ),
+            tableContainerView.topAnchor.constraint(equalTo: titleLabel.bottomAnchor, constant: 38),
+            tableContainerView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 16),
+            tableContainerView.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
 
-            doneButton.bottomAnchor.constraint(
-                equalTo: view.safeAreaLayoutGuide.bottomAnchor,
-                constant: -16
-            ),
+            tableView.topAnchor.constraint(equalTo: tableContainerView.topAnchor),
+            tableView.leadingAnchor.constraint(equalTo: tableContainerView.leadingAnchor),
+            tableView.trailingAnchor.constraint(equalTo: tableContainerView.trailingAnchor),
+            tableView.bottomAnchor.constraint(equalTo: tableContainerView.bottomAnchor),
+            tableView.heightAnchor.constraint(equalToConstant: 75 * 7),
 
-            doneButton.heightAnchor.constraint(
-                equalToConstant: 60
-            )
+            doneButton.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 20),
+            doneButton.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -20),
+            doneButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
+            doneButton.heightAnchor.constraint(equalToConstant: 60)
         ])
     }
-    
-    
 }
 
 extension ScheduleViewController: UITableViewDataSource {
@@ -146,7 +128,6 @@ extension ScheduleViewController: UITableViewDataSource {
         _ tableView: UITableView,
         numberOfRowsInSection section: Int
     ) -> Int {
-
         WeekDay.allCases.count
     }
 
@@ -154,15 +135,13 @@ extension ScheduleViewController: UITableViewDataSource {
         _ tableView: UITableView,
         cellForRowAt indexPath: IndexPath
     ) -> UITableViewCell {
-
         guard let cell = tableView.dequeueReusableCell(
             withIdentifier: ScheduleCell.identifier,
             for: indexPath
         ) as? ScheduleCell else {
-
             return UITableViewCell()
         }
-        
+
         let day = WeekDay.allCases[indexPath.row]
 
         cell.switchChanged = { [weak self] isOn in
@@ -181,4 +160,7 @@ extension ScheduleViewController: UITableViewDataSource {
     }
 }
 
-extension ScheduleViewController: UITableViewDelegate { }
+extension ScheduleViewController: UITableViewDelegate {
+
+    
+}

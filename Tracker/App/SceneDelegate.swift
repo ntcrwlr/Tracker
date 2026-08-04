@@ -9,6 +9,8 @@ import UIKit
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
+    static let hasSeenOnboardingKey = "hasSeenOnboarding"
+
     var window: UIWindow?
 
     func scene(
@@ -17,7 +19,40 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         guard let windowScene = scene as? UIWindowScene else { return }
-        
+
+        let window = UIWindow(windowScene: windowScene)
+        self.window = window
+
+        if UserDefaults.standard.bool(forKey: Self.hasSeenOnboardingKey) {
+            window.rootViewController = makeTabBarController()
+        } else {
+            window.rootViewController = makeOnboardingViewController()
+        }
+
+        window.makeKeyAndVisible()
+    }
+
+    private func makeOnboardingViewController() -> UIViewController {
+        let onboardingViewController = OnboardingViewController()
+        onboardingViewController.onFinish = { [weak self] in
+            self?.showMainInterface()
+        }
+        return onboardingViewController
+    }
+
+    private func showMainInterface() {
+        guard let window else { return }
+
+        window.rootViewController = makeTabBarController()
+        UIView.transition(
+            with: window,
+            duration: 0.3,
+            options: .transitionCrossDissolve,
+            animations: nil
+        )
+    }
+
+    private func makeTabBarController() -> UITabBarController {
         let trackersViewController = TrackersViewController()
         trackersViewController.tabBarItem = makeTabBarItem(
             title: "Трекеры",
@@ -37,11 +72,8 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         ]
         
         configureTabBarAppearance(tabBarController.tabBar)
-        
-        let window = UIWindow(windowScene: windowScene)
-        window.rootViewController = tabBarController
-        window.makeKeyAndVisible()
-        self.window = window
+
+        return tabBarController
     }
 
     private func makeTabBarItem(title: String, systemImageName: String) -> UITabBarItem {

@@ -32,6 +32,10 @@ final class ScheduleCell: UITableViewCell {
         super.init(style: style,
                    reuseIdentifier: reuseIdentifier)
 
+        backgroundColor = .clear
+        contentView.backgroundColor = AppDesign.containerBackgroundColor
+        selectionStyle = .none
+
         contentView.addSubview(dayLabel)
         contentView.addSubview(switchControl)
         
