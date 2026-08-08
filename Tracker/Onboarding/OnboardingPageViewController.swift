@@ -38,14 +38,14 @@ final class OnboardingPageViewController: UIPageViewController {
         
         first.page = OnboardingPage(
             image: UIImage(named: "1"),
-            title: "Отслеживайте только\nто, что хотите"
+            title: NSLocalizedString("onboarding.page1.title", comment: "")
         )
         
         let second = OnboardingContentViewController()
         
         second.page = OnboardingPage(
             image: UIImage(named: "2"),
-            title: "Даже если это\nне литры воды и йога"
+            title: NSLocalizedString("onboarding.page2.title", comment: "")
         )
         
         pages = [first, second]

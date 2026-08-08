@@ -9,6 +9,7 @@ import UIKit
 
 protocol CreateTrackerViewControllerDelegate: AnyObject {
     func didCreateTracker(_ tracker: Tracker, categoryTitle: String)
+    func didUpdateTracker(_ tracker: Tracker, categoryTitle: String)
 }
 
 final class CreateTrackerViewController: UIViewController {
@@ -25,9 +26,9 @@ final class CreateTrackerViewController: UIViewController {
         var title: String {
             switch self {
             case .emoji:
-                return "Emoji"
+                return NSLocalizedString("createTracker.emoji", comment: "")
             case .color:
-                return "Цвет"
+                return NSLocalizedString("createTracker.color", comment: "")
             }
         }
     }
@@ -40,6 +41,7 @@ final class CreateTrackerViewController: UIViewController {
 
     weak var delegate: CreateTrackerViewControllerDelegate?
 
+    private var editingTracker: Tracker?
     private var selectedDays = Set<WeekDay>()
 
     private lazy var scrollView: UIScrollView = {
@@ -57,17 +59,17 @@ final class CreateTrackerViewController: UIViewController {
 
     private lazy var titleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Новая привычка"
+        label.text = NSLocalizedString("createTracker.title", comment: "")
         label.font = .systemFont(ofSize: 16, weight: .medium)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
 
     private lazy var nameTextField: UITextField = {
         let textField = UITextField()
-        textField.placeholder = "Введите название трекера"
-        textField.backgroundColor = AppDesign.containerBackgroundColor
+        textField.placeholder = NSLocalizedString("createTracker.name.placeholder", comment: "")
+        textField.backgroundColor = AppDesign.containerBackground
         textField.layer.cornerRadius = AppDesign.containerCornerRadius
         textField.layer.masksToBounds = true
         textField.returnKeyType = .done
@@ -83,7 +85,7 @@ final class CreateTrackerViewController: UIViewController {
 
     private lazy var menuContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = AppDesign.containerBackgroundColor
+        view.backgroundColor = AppDesign.containerBackground
         view.layer.cornerRadius = AppDesign.containerCornerRadius
         view.layer.masksToBounds = true
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -94,7 +96,7 @@ final class CreateTrackerViewController: UIViewController {
         let tableView = UITableView(frame: .zero, style: .plain)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         AppDesign.configureTableContainer(tableView)
-        tableView.backgroundColor = AppDesign.containerBackgroundColor
+        tableView.backgroundColor = AppDesign.containerBackground
         tableView.rowHeight = 75
         tableView.dataSource = self
         tableView.delegate = self
@@ -132,7 +134,7 @@ final class CreateTrackerViewController: UIViewController {
         let collectionView = UICollectionView(frame: .zero, collectionViewLayout: layout)
 
         collectionView.translatesAutoresizingMaskIntoConstraints = false
-        collectionView.backgroundColor = .white
+        collectionView.backgroundColor = AppDesign.backgroundMain
         collectionView.allowsMultipleSelection = true
 
         collectionView.dataSource = self
@@ -159,9 +161,9 @@ final class CreateTrackerViewController: UIViewController {
 
     private lazy var cancelButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Отменить", for: .normal)
+        button.setTitle(NSLocalizedString("createTracker.cancel", comment: ""), for: .normal)
         button.setTitleColor(.red, for: .normal)
-        button.backgroundColor = .white
+        button.backgroundColor = AppDesign.backgroundMain
         button.layer.cornerRadius = 16
         button.layer.borderWidth = 1
         button.layer.borderColor = UIColor.red.cgColor
@@ -172,7 +174,7 @@ final class CreateTrackerViewController: UIViewController {
 
     private lazy var createButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Создать", for: .normal)
+        button.setTitle(NSLocalizedString("createTracker.create", comment: ""), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = Self.disabledButtonColor
         button.layer.cornerRadius = 16
@@ -182,15 +184,101 @@ final class CreateTrackerViewController: UIViewController {
         return button
     }()
 
+    init() {
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    init(tracker: Tracker, categoryTitle: String) {
+        self.editingTracker = tracker
+        self.selectedCategoryTitle = categoryTitle
+        self.selectedDays = Set(tracker.schedule)
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .white
+        view.backgroundColor = AppDesign.backgroundMain
         setupSubviews()
         setupConstraints()
         setupActions()
         setupKeyboardHandling()
+        configureForEditingIfNeeded()
+        applyAppearance()
         updateCreateButtonState()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+        menuTableView.reloadData()
+        collectionView.reloadData()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
+        collectionView.backgroundColor = AppDesign.backgroundMain
+        cancelButton.backgroundColor = AppDesign.backgroundMain
+        menuContainerView.backgroundColor = AppDesign.containerBackground
+        menuTableView.backgroundColor = AppDesign.containerBackground
+        nameTextField.backgroundColor = AppDesign.containerBackground
+        nameTextField.textColor = AppDesign.labelPrimary
+    }
+
+    private func configureForEditingIfNeeded() {
+        guard let tracker = editingTracker else { return }
+
+        titleLabel.text = NSLocalizedString("editTracker.title", comment: "")
+        createButton.setTitle(NSLocalizedString("editTracker.save", comment: ""), for: .normal)
+        nameTextField.text = tracker.title
+
+        if let emojiIndex = emojis.firstIndex(of: tracker.emoji) {
+            selectedEmojiIndexPath = IndexPath(item: emojiIndex, section: CollectionSection.emoji.rawValue)
+        }
+
+        if let colorIndex = indexOfColor(matching: tracker.color) {
+            selectedColorIndexPath = IndexPath(item: colorIndex, section: CollectionSection.color.rawValue)
+        }
+
+        updateMenuTableViewHeight()
+        menuTableView.reloadData()
+        collectionView.reloadData()
+    }
+
+    private func indexOfColor(matching color: UIColor) -> Int? {
+        colors.firstIndex { matchesColor($0, color) }
+    }
+
+    private func matchesColor(_ lhs: UIColor, _ rhs: UIColor) -> Bool {
+        var red1: CGFloat = 0
+        var green1: CGFloat = 0
+        var blue1: CGFloat = 0
+        var alpha1: CGFloat = 0
+        var red2: CGFloat = 0
+        var green2: CGFloat = 0
+        var blue2: CGFloat = 0
+        var alpha2: CGFloat = 0
+
+        guard lhs.resolvedColor(with: .current).getRed(&red1, green: &green1, blue: &blue1, alpha: &alpha1),
+              rhs.resolvedColor(with: .current).getRed(&red2, green: &green2, blue: &blue2, alpha: &alpha2) else {
+            return false
+        }
+
+        return abs(red1 - red2) < 0.01
+            && abs(green1 - green2) < 0.01
+            && abs(blue1 - blue2) < 0.01
+            && abs(alpha1 - alpha2) < 0.01
     }
     
     override func viewDidLayoutSubviews() {
@@ -208,22 +296,12 @@ final class CreateTrackerViewController: UIViewController {
 
     private func scheduleText() -> String {
         if selectedDays.count == 7 {
-            return "Каждый день"
+            return NSLocalizedString("schedule.everyDay", comment: "")
         }
-
-        let map: [WeekDay: String] = [
-            .monday: "Пн",
-            .tuesday: "Вт",
-            .wednesday: "Ср",
-            .thursday: "Чт",
-            .friday: "Пт",
-            .saturday: "Сб",
-            .sunday: "Вс"
-        ]
 
         return selectedDays
             .sorted { $0.rawValue < $1.rawValue }
-            .compactMap { map[$0] }
+            .map(\.shortTitle)
             .joined(separator: ", ")
     }
 
@@ -333,7 +411,7 @@ final class CreateTrackerViewController: UIViewController {
             configuration.text = title
             configuration.secondaryText = subtitle
             configuration.textProperties.font = .systemFont(ofSize: 17)
-            configuration.textProperties.color = .black
+            configuration.textProperties.color = AppDesign.labelPrimary
             configuration.secondaryTextProperties.font = .systemFont(ofSize: 17)
             configuration.secondaryTextProperties.color = UIColor(
                 red: 0.682,
@@ -347,7 +425,7 @@ final class CreateTrackerViewController: UIViewController {
         var configuration = UIListContentConfiguration.cell()
         configuration.text = title
         configuration.textProperties.font = .systemFont(ofSize: 17)
-        configuration.textProperties.color = .black
+        configuration.textProperties.color = AppDesign.labelPrimary
         return configuration
     }
 
@@ -409,14 +487,18 @@ final class CreateTrackerViewController: UIViewController {
         }
 
         let tracker = Tracker(
-            id: UUID(),
+            id: editingTracker?.id ?? UUID(),
             title: title,
             color: colors[colorIndex],
             emoji: emojis[emojiIndex],
             schedule: Array(selectedDays)
         )
 
-        delegate?.didCreateTracker(tracker, categoryTitle: categoryTitle)
+        if editingTracker != nil {
+            delegate?.didUpdateTracker(tracker, categoryTitle: categoryTitle)
+        } else {
+            delegate?.didCreateTracker(tracker, categoryTitle: categoryTitle)
+        }
         dismiss(animated: true)
     }
 
@@ -476,14 +558,14 @@ extension CreateTrackerViewController: UITableViewDataSource {
         switch row {
         case .category:
             cell.contentConfiguration = makeMenuCellConfiguration(
-                title: "Категория",
+                title: NSLocalizedString("createTracker.category", comment: ""),
                 subtitle: selectedCategoryTitle
             )
 
         case .schedule:
             let subtitle = scheduleText()
             cell.contentConfiguration = makeMenuCellConfiguration(
-                title: "Расписание",
+                title: NSLocalizedString("createTracker.schedule", comment: ""),
                 subtitle: subtitle.isEmpty ? nil : subtitle
             )
 

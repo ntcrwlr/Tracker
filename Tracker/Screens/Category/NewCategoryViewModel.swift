@@ -34,7 +34,7 @@ final class NewCategoryViewModel {
             try categoryStore.addCategory(title: trimmedTitle)
             onCategoryAdded?()
         } catch {
-            onError?("Не удалось сохранить категорию")
+            onError?(NSLocalizedString("error.saveCategory", comment: ""))
         }
     }
 }

@@ -6,6 +6,7 @@
 //
 
 import UIKit
+import AppMetricaCore
 
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -15,6 +16,15 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         _ = CoreDataStack.shared.persistentContainer
+        
+        let configuration = AppMetricaConfiguration(
+            apiKey: "46871b14-a3d5-4041-a41b-44519a06f99d"
+        )
+
+        if let configuration {
+            AppMetrica.activate(with: configuration)
+        }
+        
         return true
     }
 

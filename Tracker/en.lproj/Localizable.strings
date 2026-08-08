@@ -1,0 +1,79 @@
+/* Tab bar */
+"trackers.title" = "Trackers";
+"tab.statistics" = "Statistics";
+
+/* Trackers screen */
+"trackers.search.placeholder" = "Search";
+"trackers.emptyState" = "What will we track?";
+"trackers.searchEmptyState" = "Nothing found";
+
+/* Filters */
+"filters.title" = "Filters";
+"filters.button" = "Filters";
+"filters.all" = "All trackers";
+"filters.today" = "Trackers for today";
+"filters.completed" = "Completed";
+"filters.incomplete" = "Incomplete";
+
+/* Context menu */
+"contextMenu.edit" = "Edit";
+"contextMenu.delete" = "Delete";
+"editTracker.title" = "Edit Habit";
+"editTracker.save" = "Save";
+"deleteTracker.message" = "Are you sure you want to delete this tracker?";
+
+/* Onboarding */
+"onboarding.button" = "That's technology!";
+"onboarding.page1.title" = "Track only\nwhat you want";
+"onboarding.page2.title" = "Even if it's not\nliters of water and yoga";
+
+/* Create tracker */
+"createTracker.title" = "New Habit";
+"createTracker.name.placeholder" = "Enter tracker name";
+"createTracker.cancel" = "Cancel";
+"createTracker.create" = "Create";
+"createTracker.category" = "Category";
+"createTracker.schedule" = "Schedule";
+"createTracker.emoji" = "Emoji";
+"createTracker.color" = "Color";
+
+/* Schedule */
+"schedule.everyDay" = "Every day";
+"schedule.done" = "Done";
+
+/* Weekdays — full */
+"weekday.monday" = "Monday";
+"weekday.tuesday" = "Tuesday";
+"weekday.wednesday" = "Wednesday";
+"weekday.thursday" = "Thursday";
+"weekday.friday" = "Friday";
+"weekday.saturday" = "Saturday";
+"weekday.sunday" = "Sunday";
+
+/* Weekdays — short */
+"weekday.short.monday" = "Mon";
+"weekday.short.tuesday" = "Tue";
+"weekday.short.wednesday" = "Wed";
+"weekday.short.thursday" = "Thu";
+"weekday.short.friday" = "Fri";
+"weekday.short.saturday" = "Sat";
+"weekday.short.sunday" = "Sun";
+
+/* Category */
+"category.title" = "Category";
+"category.emptyState" = "Habits and events can be\ngrouped by meaning";
+"category.add" = "Add category";
+"category.new.title" = "New category";
+"category.name.placeholder" = "Enter category name";
+
+/* Alerts */
+"alert.ok" = "OK";
+"error.saveCategory" = "Failed to save category";
+"error.loadCategories" = "Failed to load categories";
+
+/* Statistics */
+"statistics.emptyState" = "Nothing to analyze yet";
+"statistics.bestPeriod" = "Best period";
+"statistics.idealDays" = "Ideal days";
+"statistics.completedTrackers" = "Trackers completed";
+"statistics.averageValue" = "Average value";

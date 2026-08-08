@@ -14,7 +14,7 @@ final class CategoryCell: UITableViewCell {
     private let titleLabel: UILabel = {
         let label = UILabel()
         label.font = .systemFont(ofSize: 17)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
@@ -23,7 +23,7 @@ final class CategoryCell: UITableViewCell {
         super.init(style: style, reuseIdentifier: reuseIdentifier)
 
         backgroundColor = .clear
-        contentView.backgroundColor = AppDesign.containerBackgroundColor
+        contentView.backgroundColor = AppDesign.containerBackground
         selectionStyle = .default
 
         contentView.addSubview(titleLabel)
@@ -42,6 +42,7 @@ final class CategoryCell: UITableViewCell {
 
     func configure(title: String, isSelected: Bool) {
         titleLabel.text = title
+        titleLabel.textColor = AppDesign.labelPrimary
         accessoryType = isSelected ? .checkmark : .none
         tintColor = UIColor(red: 0.216, green: 0.447, blue: 0.898, alpha: 1)
     }

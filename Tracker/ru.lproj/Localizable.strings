@@ -1,0 +1,79 @@
+/* Tab bar */
+"trackers.title" = "Трекеры";
+"tab.statistics" = "Статистика";
+
+/* Trackers screen */
+"trackers.search.placeholder" = "Поиск";
+"trackers.emptyState" = "Что будем отслеживать?";
+"trackers.searchEmptyState" = "Ничего не найдено";
+
+/* Filters */
+"filters.title" = "Фильтры";
+"filters.button" = "Фильтры";
+"filters.all" = "Все трекеры";
+"filters.today" = "Трекеры на сегодня";
+"filters.completed" = "Завершенные";
+"filters.incomplete" = "Не завершенные";
+
+/* Context menu */
+"contextMenu.edit" = "Редактировать";
+"contextMenu.delete" = "Удалить";
+"editTracker.title" = "Редактирование привычки";
+"editTracker.save" = "Сохранить";
+"deleteTracker.message" = "Вы уверены, что хотите удалить этот трекер?";
+
+/* Onboarding */
+"onboarding.button" = "Вот это технологии!";
+"onboarding.page1.title" = "Отслеживайте только\nто, что хотите";
+"onboarding.page2.title" = "Даже если это\nне литры воды и йога";
+
+/* Create tracker */
+"createTracker.title" = "Новая привычка";
+"createTracker.name.placeholder" = "Введите название трекера";
+"createTracker.cancel" = "Отменить";
+"createTracker.create" = "Создать";
+"createTracker.category" = "Категория";
+"createTracker.schedule" = "Расписание";
+"createTracker.emoji" = "Emoji";
+"createTracker.color" = "Цвет";
+
+/* Schedule */
+"schedule.everyDay" = "Каждый день";
+"schedule.done" = "Готово";
+
+/* Weekdays — full */
+"weekday.monday" = "Понедельник";
+"weekday.tuesday" = "Вторник";
+"weekday.wednesday" = "Среда";
+"weekday.thursday" = "Четверг";
+"weekday.friday" = "Пятница";
+"weekday.saturday" = "Суббота";
+"weekday.sunday" = "Воскресенье";
+
+/* Weekdays — short */
+"weekday.short.monday" = "Пн";
+"weekday.short.tuesday" = "Вт";
+"weekday.short.wednesday" = "Ср";
+"weekday.short.thursday" = "Чт";
+"weekday.short.friday" = "Пт";
+"weekday.short.saturday" = "Сб";
+"weekday.short.sunday" = "Вс";
+
+/* Category */
+"category.title" = "Категория";
+"category.emptyState" = "Привычки и события можно\nобъединить по смыслу";
+"category.add" = "Добавить категорию";
+"category.new.title" = "Новая категория";
+"category.name.placeholder" = "Введите название категории";
+
+/* Alerts */
+"alert.ok" = "ОК";
+"error.saveCategory" = "Не удалось сохранить категорию";
+"error.loadCategories" = "Не удалось загрузить категории";
+
+/* Statistics */
+"statistics.emptyState" = "Анализировать пока нечего";
+"statistics.bestPeriod" = "Лучший период";
+"statistics.idealDays" = "Идеальные дни";
+"statistics.completedTrackers" = "Трекеров завершено";
+"statistics.averageValue" = "Среднее значение";

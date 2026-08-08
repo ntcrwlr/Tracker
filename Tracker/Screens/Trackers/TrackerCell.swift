@@ -58,8 +58,11 @@ final class TrackerCell: UICollectionViewCell {
         titleLabel.numberOfLines = 2
         
         daysLabel.font = .systemFont(ofSize: 12, weight: .medium)
-        daysLabel.textColor = .black
-        daysLabel.text = "0 дней"
+        daysLabel.textColor = AppDesign.labelPrimary
+        daysLabel.text = String.localizedStringWithFormat(
+            NSLocalizedString("days.count", comment: ""),
+            0
+        )
         
         plusButton.setImage(UIImage(systemName: "plus"), for: .normal)
         plusButton.tintColor = .white
@@ -112,7 +115,11 @@ final class TrackerCell: UICollectionViewCell {
         plusButton.backgroundColor = tracker.color
         plusButton.isEnabled = canComplete
         plusButton.alpha = canComplete ? 1 : 0.3
-        daysLabel.text = "\(completedDays) \(Self.daysText(for: completedDays))"
+        daysLabel.text = String.localizedStringWithFormat(
+            NSLocalizedString("days.count", comment: ""),
+            completedDays
+        )
+        daysLabel.textColor = AppDesign.labelPrimary
         
         let imageName = isCompleted
         ? "checkmark"
@@ -122,24 +129,6 @@ final class TrackerCell: UICollectionViewCell {
             UIImage(systemName: imageName),
             for: .normal
         )
-    }
-    
-    private static func daysText(for count: Int) -> String {
-        let lastTwoDigits = count % 100
-        let lastDigit = count % 10
-        
-        if lastTwoDigits >= 11 && lastTwoDigits <= 14 {
-            return "дней"
-        }
-        
-        switch lastDigit {
-        case 1:
-            return "день"
-        case 2...4:
-            return "дня"
-        default:
-            return "дней"
-        }
     }
     
     @objc

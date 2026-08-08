@@ -54,6 +54,28 @@ final class TrackerStore: NSObject {
         try saveContext()
     }
 
+    func updateTracker(_ tracker: Tracker, category: TrackerCategoryCoreData) throws {
+        guard let trackerCoreData = try fetchTrackerCoreData(id: tracker.id) else {
+            throw StoreError.trackerNotFound
+        }
+
+        trackerCoreData.title = tracker.title
+        trackerCoreData.emoji = tracker.emoji
+        trackerCoreData.colorHex = colorHex(from: tracker.color)
+        trackerCoreData.schedule = scheduleString(from: tracker.schedule)
+        trackerCoreData.category = category
+        try saveContext()
+    }
+
+    func deleteTracker(id: UUID) throws {
+        guard let trackerCoreData = try fetchTrackerCoreData(id: id) else {
+            throw StoreError.trackerNotFound
+        }
+
+        context.delete(trackerCoreData)
+        try saveContext()
+    }
+
     func fetchTrackerCoreData(id: UUID) throws -> TrackerCoreData? {
         let request = TrackerCoreData.fetchRequest()
         request.predicate = NSPredicate(format: "id == %@", id as CVarArg)

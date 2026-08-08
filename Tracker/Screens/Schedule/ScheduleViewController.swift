@@ -25,15 +25,17 @@ final class ScheduleViewController: UIViewController {
 
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Расписание"
+        label.text = NSLocalizedString("createTracker.schedule", comment: "")
         label.font = .systemFont(ofSize: 16, weight: .medium)
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
 
     private let tableContainerView: UIView = {
         let view = UIView()
-        
+        view.backgroundColor = AppDesign.containerBackground
+        view.layer.cornerRadius = AppDesign.containerCornerRadius
         view.layer.masksToBounds = true
         view.translatesAutoresizingMaskIntoConstraints = false
         return view
@@ -45,7 +47,7 @@ final class ScheduleViewController: UIViewController {
 
     private let doneButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Готово", for: .normal)
+        button.setTitle(NSLocalizedString("schedule.done", comment: ""), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = .black
         button.layer.cornerRadius = 16
@@ -57,12 +59,29 @@ final class ScheduleViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .white
-
         setupTableView()
         setupViews()
         setupConstraints()
         setupActions()
+        applyAppearance()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+        tableView.reloadData()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
+        tableContainerView.backgroundColor = AppDesign.containerBackground
+        AppDesign.configureTableContainer(tableView)
     }
 
     @objc
@@ -73,7 +92,8 @@ final class ScheduleViewController: UIViewController {
 
     private func setupTableView() {
         tableView.translatesAutoresizingMaskIntoConstraints = false
-        
+        AppDesign.configureTableContainer(tableView)
+        tableView.backgroundColor = AppDesign.containerBackground
 
         tableView.register(
             ScheduleCell.self,
