@@ -27,13 +27,25 @@ enum WeekDay: Int, CaseIterable {
     
     var title: String {
         switch self {
-        case .monday: "Понедельник"
-        case .tuesday: "Вторник"
-        case .wednesday: "Среда"
-        case .thursday: "Четверг"
-        case .friday: "Пятница"
-        case .saturday: "Суббота"
-        case .sunday: "Воскресенье"
+        case .monday: NSLocalizedString("weekday.monday", comment: "")
+        case .tuesday: NSLocalizedString("weekday.tuesday", comment: "")
+        case .wednesday: NSLocalizedString("weekday.wednesday", comment: "")
+        case .thursday: NSLocalizedString("weekday.thursday", comment: "")
+        case .friday: NSLocalizedString("weekday.friday", comment: "")
+        case .saturday: NSLocalizedString("weekday.saturday", comment: "")
+        case .sunday: NSLocalizedString("weekday.sunday", comment: "")
+        }
+    }
+
+    var shortTitle: String {
+        switch self {
+        case .monday: NSLocalizedString("weekday.short.monday", comment: "")
+        case .tuesday: NSLocalizedString("weekday.short.tuesday", comment: "")
+        case .wednesday: NSLocalizedString("weekday.short.wednesday", comment: "")
+        case .thursday: NSLocalizedString("weekday.short.thursday", comment: "")
+        case .friday: NSLocalizedString("weekday.short.friday", comment: "")
+        case .saturday: NSLocalizedString("weekday.short.saturday", comment: "")
+        case .sunday: NSLocalizedString("weekday.short.sunday", comment: "")
         }
     }
 }

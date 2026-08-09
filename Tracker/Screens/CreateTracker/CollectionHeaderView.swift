@@ -14,7 +14,7 @@ final class CollectionHeaderView: UICollectionReusableView {
     private let titleLabel: UILabel = {
         let label = UILabel()
         label.font = .boldSystemFont(ofSize: 19)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()

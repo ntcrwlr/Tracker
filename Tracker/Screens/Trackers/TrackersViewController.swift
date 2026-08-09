@@ -9,9 +9,8 @@ import UIKit
 
 final class TrackersViewController: UIViewController {
 
-    private static let defaultCategoryTitle = "Важное"
-
     var categories: [TrackerCategory] = []
+    var visibleCategories: [TrackerCategory] = []
     var completedTrackers: [TrackerRecord] = []
     var currentDate = Date()
 
@@ -20,25 +19,20 @@ final class TrackersViewController: UIViewController {
 
     private var completedTrackerIDs = Set<UUID>()
     private var searchText = ""
+    private var currentFilter: TrackerFilter = .all
+    
+    private let analyticsService: AnalyticsServiceProtocol = AnalyticsService()
 
-    private var visibleTrackers: [Tracker] {
-        guard let selectedWeekDay = WeekDay(date: currentDate) else {
-            return []
-        }
+    private let filterButtonBottomInset: CGFloat = 74
+    private let filtersButtonActiveColor = UIColor.red
+    private let filtersButtonInactiveColor = UIColor.white
+    private let filtersButtonBackgroundColor = UIColor(red: 0.216, green: 0.447, blue: 0.898, alpha: 1)
 
-        return categories
-            .flatMap { $0.trackers }
-            .filter { tracker in
-                tracker.schedule.isEmpty || tracker.schedule.contains(selectedWeekDay)
-            }
-            .filter { tracker in
-                searchText.isEmpty || tracker.title.localizedCaseInsensitiveContains(searchText)
-            }
-    }
+    private let searchPlaceholderLayoutGuide = UILayoutGuide()
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .white
+        view.backgroundColor = AppDesign.backgroundMain
 
         categoryStore.delegate = self
         recordStore.delegate = self
@@ -47,13 +41,46 @@ final class TrackersViewController: UIViewController {
         setupViews()
         setupConstraints()
         setupCollectionView()
+        applyAppearance()
 
         datePicker.date = currentDate
         reloadDataFromStore()
     }
 
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+        setNeedsStatusBarAppearanceUpdate()
+
+        if let tabBar = tabBarController?.tabBar {
+            AppDesign.configureTabBarAppearance(tabBar)
+        }
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        applyAppearance()
+        analyticsService.reportOpen()
+    }
+    
+    override func viewWillDisappear(_ animated: Bool) {
+        super.viewWillDisappear(animated)
+
+        analyticsService.reportClose()
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        view.bringSubviewToFront(filtersButton)
+    }
+
     override var preferredStatusBarStyle: UIStatusBarStyle {
-        .darkContent
+        traitCollection.userInterfaceStyle == .dark ? .lightContent : .darkContent
     }
 
     private let plusButton: UIButton = {
@@ -63,15 +90,15 @@ final class TrackersViewController: UIViewController {
             weight: .bold
         )
         button.setImage(UIImage(systemName: "plus", withConfiguration: config), for: .normal)
-        button.tintColor = .black
+        button.tintColor = AppDesign.labelPrimary
         button.translatesAutoresizingMaskIntoConstraints = false
         return button
     }()
 
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Трекеры"
-        label.textColor = .black
+        label.text = NSLocalizedString("trackers.title", comment: "")
+        label.textColor = AppDesign.labelPrimary
         label.font = .systemFont(ofSize: 34, weight: .bold)
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
@@ -79,16 +106,16 @@ final class TrackersViewController: UIViewController {
 
     private let searchTextField: UISearchTextField = {
         let textField = UISearchTextField()
-        textField.placeholder = "Поиск"
-        textField.backgroundColor = UIColor(red: 0.902, green: 0.902, blue: 0.922, alpha: 1)
+        textField.placeholder = NSLocalizedString("trackers.search.placeholder", comment: "")
+        textField.backgroundColor = AppDesign.searchFieldBackground
         textField.layer.cornerRadius = 10
         textField.layer.masksToBounds = true
         textField.font = .systemFont(ofSize: 17, weight: .regular)
-        textField.textColor = .black
-        textField.tintColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
+        textField.textColor = AppDesign.labelPrimary
+        textField.tintColor = AppDesign.searchPlaceholder
         if let searchIcon = textField.leftView as? UIImageView {
             searchIcon.image = searchIcon.image?.withRenderingMode(.alwaysTemplate)
-            searchIcon.tintColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
+            searchIcon.tintColor = AppDesign.searchPlaceholder
         }
         textField.translatesAutoresizingMaskIntoConstraints = false
         return textField
@@ -100,9 +127,9 @@ final class TrackersViewController: UIViewController {
         imageView.translatesAutoresizingMaskIntoConstraints = false
 
         let label = UILabel()
-        label.text = "Что будем отслеживать?"
+        label.text = NSLocalizedString("trackers.emptyState", comment: "")
         label.font = .systemFont(ofSize: 12, weight: .medium)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.textAlignment = .center
 
         let stackView = UIStackView(arrangedSubviews: [imageView, label])
@@ -119,14 +146,49 @@ final class TrackersViewController: UIViewController {
         return stackView
     }()
 
+    private let searchEmptyStateStackView: UIStackView = {
+        let imageView = UIImageView(image: UIImage(named: "Hm"))
+        imageView.contentMode = .scaleAspectFit
+        imageView.translatesAutoresizingMaskIntoConstraints = false
+
+        let label = UILabel()
+        label.text = NSLocalizedString("trackers.searchEmptyState", comment: "")
+        label.font = .systemFont(ofSize: 12, weight: .medium)
+        label.textColor = AppDesign.labelPrimary
+        label.textAlignment = .center
+
+        let stackView = UIStackView(arrangedSubviews: [imageView, label])
+        stackView.axis = .vertical
+        stackView.alignment = .center
+        stackView.spacing = 8
+        stackView.translatesAutoresizingMaskIntoConstraints = false
+        stackView.isHidden = true
+
+        NSLayoutConstraint.activate([
+            imageView.widthAnchor.constraint(equalToConstant: 80),
+            imageView.heightAnchor.constraint(equalToConstant: 80)
+        ])
+
+        return stackView
+    }()
+
+    private lazy var datePickerContainer: UIView = {
+        let container = UIView()
+        container.backgroundColor = .clear
+        container.translatesAutoresizingMaskIntoConstraints = false
+        return container
+    }()
+
     private lazy var datePicker: UIDatePicker = {
         let picker = UIDatePicker()
         picker.translatesAutoresizingMaskIntoConstraints = false
         picker.datePickerMode = .date
         picker.preferredDatePickerStyle = .compact
-        picker.locale = Locale(identifier: "ru_RU")
+        picker.locale = Locale.current
         picker.backgroundColor = .clear
-        picker.tintColor = .black
+        picker.tintColor = AppDesign.labelPrimary
+        picker.setContentHuggingPriority(.required, for: .horizontal)
+        picker.setContentCompressionResistancePriority(.required, for: .horizontal)
         return picker
     }()
 
@@ -140,31 +202,108 @@ final class TrackersViewController: UIViewController {
             collectionViewLayout: layout
         )
 
-        collectionView.backgroundColor = .white
+        collectionView.backgroundColor = AppDesign.backgroundMain
         collectionView.translatesAutoresizingMaskIntoConstraints = false
+        collectionView.alwaysBounceVertical = true
 
         return collectionView
     }()
 
+    private lazy var filtersButton: UIButton = {
+        let button = UIButton(type: .system)
+        button.setTitle(NSLocalizedString("filters.button", comment: ""), for: .normal)
+        button.setTitleColor(filtersButtonInactiveColor, for: .normal)
+        button.backgroundColor = filtersButtonBackgroundColor
+        button.layer.cornerRadius = 16
+        button.titleLabel?.font = .systemFont(ofSize: 16, weight: .medium)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        button.isHidden = true
+        button.layer.zPosition = 1
+        return button
+    }()
+
     private func setupNavigationBar() {
         navigationItem.leftBarButtonItem = UIBarButtonItem(customView: plusButton)
-        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: datePicker)
 
+        datePickerContainer.addSubview(datePicker)
         NSLayoutConstraint.activate([
             plusButton.widthAnchor.constraint(equalToConstant: 42),
-            plusButton.heightAnchor.constraint(equalToConstant: 42)
+            plusButton.heightAnchor.constraint(equalToConstant: 42),
+
+            datePicker.topAnchor.constraint(equalTo: datePickerContainer.topAnchor),
+            datePicker.bottomAnchor.constraint(equalTo: datePickerContainer.bottomAnchor),
+            datePicker.leadingAnchor.constraint(equalTo: datePickerContainer.leadingAnchor),
+            datePicker.trailingAnchor.constraint(equalTo: datePickerContainer.trailingAnchor),
+            datePickerContainer.heightAnchor.constraint(equalToConstant: 34)
         ])
+
+        navigationItem.rightBarButtonItem = UIBarButtonItem(customView: datePickerContainer)
+    }
+
+    private func applyAppearance() {
+        applyLocalizedStrings()
+
+        view.backgroundColor = AppDesign.backgroundMain
+        collectionView.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
+        plusButton.tintColor = AppDesign.labelPrimary
+
+        searchTextField.backgroundColor = AppDesign.searchFieldBackground
+        searchTextField.textColor = AppDesign.labelPrimary
+        searchTextField.tintColor = AppDesign.searchPlaceholder
+        searchTextField.attributedPlaceholder = NSAttributedString(
+            string: NSLocalizedString("trackers.search.placeholder", comment: ""),
+            attributes: [.foregroundColor: AppDesign.searchPlaceholder]
+        )
+
+        if let searchIcon = searchTextField.leftView as? UIImageView {
+            searchIcon.tintColor = AppDesign.searchPlaceholder
+        }
+
+        datePickerContainer.backgroundColor = .clear
+        datePicker.overrideUserInterfaceStyle = .unspecified
+        datePicker.backgroundColor = .clear
+        datePicker.tintColor = AppDesign.labelPrimary
+        datePicker.layer.cornerRadius = 0
+        datePicker.layer.masksToBounds = false
+
+        emptyStateStackView.arrangedSubviews.compactMap { $0 as? UILabel }.forEach {
+            $0.textColor = AppDesign.labelPrimary
+        }
+        searchEmptyStateStackView.arrangedSubviews.compactMap { $0 as? UILabel }.forEach {
+            $0.textColor = AppDesign.labelPrimary
+        }
+
+        applyNavigationBarAppearance()
+    }
+
+    private func applyLocalizedStrings() {
+        titleLabel.text = NSLocalizedString("trackers.title", comment: "")
+        filtersButton.setTitle(NSLocalizedString("filters.button", comment: ""), for: .normal)
+
+        emptyStateStackView.arrangedSubviews.compactMap { $0 as? UILabel }.forEach {
+            $0.text = NSLocalizedString("trackers.emptyState", comment: "")
+        }
+        searchEmptyStateStackView.arrangedSubviews.compactMap { $0 as? UILabel }.forEach {
+            $0.text = NSLocalizedString("trackers.searchEmptyState", comment: "")
+        }
+
+        collectionView.reloadData()
     }
 
     private func setupViews() {
         searchTextField.addTarget(self, action: #selector(searchTextChanged), for: .editingChanged)
         plusButton.addTarget(self, action: #selector(plusButtonTapped), for: .touchUpInside)
         datePicker.addTarget(self, action: #selector(datePickerValueChanged), for: .valueChanged)
+        filtersButton.addTarget(self, action: #selector(filtersButtonTapped), for: .touchUpInside)
 
         view.addSubview(collectionView)
         view.addSubview(titleLabel)
         view.addSubview(searchTextField)
+        view.addLayoutGuide(searchPlaceholderLayoutGuide)
         view.addSubview(emptyStateStackView)
+        view.addSubview(searchEmptyStateStackView)
+        view.addSubview(filtersButton)
     }
 
     private func setupCollectionView() {
@@ -173,6 +312,11 @@ final class TrackersViewController: UIViewController {
         collectionView.register(
             TrackerCell.self,
             forCellWithReuseIdentifier: TrackerCell.identifier
+        )
+        collectionView.register(
+            CollectionHeaderView.self,
+            forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
+            withReuseIdentifier: CollectionHeaderView.reuseIdentifier
         )
     }
 
@@ -201,12 +345,25 @@ final class TrackersViewController: UIViewController {
             ),
             searchTextField.heightAnchor.constraint(equalToConstant: 36),
 
+            searchPlaceholderLayoutGuide.topAnchor.constraint(equalTo: searchTextField.bottomAnchor),
+            searchPlaceholderLayoutGuide.bottomAnchor.constraint(
+                equalTo: view.safeAreaLayoutGuide.bottomAnchor
+            ),
+            searchPlaceholderLayoutGuide.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            searchPlaceholderLayoutGuide.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+
             emptyStateStackView.centerXAnchor.constraint(
                 equalTo: view.centerXAnchor
             ),
             emptyStateStackView.centerYAnchor.constraint(
-                equalTo: view.centerYAnchor,
-                constant: -20
+                equalTo: searchPlaceholderLayoutGuide.centerYAnchor
+            ),
+
+            searchEmptyStateStackView.centerXAnchor.constraint(
+                equalTo: view.centerXAnchor
+            ),
+            searchEmptyStateStackView.centerYAnchor.constraint(
+                equalTo: searchPlaceholderLayoutGuide.centerYAnchor
             ),
 
             collectionView.topAnchor.constraint(
@@ -223,8 +380,50 @@ final class TrackersViewController: UIViewController {
             ),
             collectionView.bottomAnchor.constraint(
                 equalTo: view.safeAreaLayoutGuide.bottomAnchor
-            )
+            ),
+
+            filtersButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            filtersButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -16),
+            filtersButton.widthAnchor.constraint(equalToConstant: 114),
+            filtersButton.heightAnchor.constraint(equalToConstant: 50)
         ])
+    }
+
+    private var hasTrackersForSelectedDay: Bool {
+        guard let selectedWeekDay = WeekDay(date: currentDate) else { return false }
+
+        return categories.contains { category in
+            category.trackers.contains { tracker in
+                tracker.schedule.isEmpty || tracker.schedule.contains(selectedWeekDay)
+            }
+        }
+    }
+
+    private func matchesCurrentFilter(_ tracker: Tracker) -> Bool {
+        switch currentFilter {
+        case .all:
+            return true
+        case .completed:
+            return isTrackerCompleted(tracker)
+        case .incomplete:
+            return !isTrackerCompleted(tracker)
+        }
+    }
+
+    private func updateFilterButtonAppearance() {
+        let titleColor = currentFilter.isActive
+            ? filtersButtonActiveColor
+            : filtersButtonInactiveColor
+        filtersButton.setTitleColor(titleColor, for: .normal)
+    }
+
+    private func updateFilterButtonVisibility() {
+        let shouldShow = hasTrackersForSelectedDay
+        filtersButton.isHidden = !shouldShow
+
+        let inset = shouldShow ? filterButtonBottomInset : 0
+        collectionView.contentInset.bottom = inset
+        collectionView.verticalScrollIndicatorInsets.bottom = inset
     }
 
     private func reloadDataFromStore() {
@@ -232,16 +431,46 @@ final class TrackersViewController: UIViewController {
             categories = try categoryStore.fetchCategories()
             completedTrackers = try recordStore.fetchRecords()
             updateCompletedTrackerIDs()
-            updateVisibleTrackers()
+            updateVisibleCategories()
         } catch {
             assertionFailure("Failed to load data: \(error)")
         }
     }
 
-    private func updateVisibleTrackers() {
-        let isEmpty = visibleTrackers.isEmpty
-        emptyStateStackView.isHidden = !isEmpty
+    private func updateVisibleCategories() {
+        guard let selectedWeekDay = WeekDay(date: currentDate) else {
+            visibleCategories = []
+            updateCollectionView()
+            return
+        }
+
+        visibleCategories = categories.compactMap { category in
+            let filteredTrackers = category.trackers.filter { tracker in
+                let matchesSchedule = tracker.schedule.isEmpty || tracker.schedule.contains(selectedWeekDay)
+                let matchesSearch = searchText.isEmpty || tracker.title.localizedCaseInsensitiveContains(searchText)
+                let matchesFilter = matchesCurrentFilter(tracker)
+                return matchesSchedule && matchesSearch && matchesFilter
+            }
+
+            guard !filteredTrackers.isEmpty else { return nil }
+
+            return TrackerCategory(title: category.title, trackers: filteredTrackers)
+        }
+
+        updateCollectionView()
+    }
+
+    private func updateCollectionView() {
+        let isEmpty = visibleCategories.isEmpty
+        let isSearching = !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let showsNothingFoundStub = isEmpty && (isSearching || currentFilter.isActive)
+
         collectionView.isHidden = isEmpty
+        emptyStateStackView.isHidden = !(isEmpty && !showsNothingFoundStub)
+        searchEmptyStateStackView.isHidden = !showsNothingFoundStub
+
+        updateFilterButtonVisibility()
+        updateFilterButtonAppearance()
         collectionView.reloadData()
     }
 
@@ -296,31 +525,131 @@ final class TrackersViewController: UIViewController {
         }
     }
 
+    private func updateTracker(_ tracker: Tracker, categoryTitle: String) {
+        do {
+            try categoryStore.updateTracker(tracker, toCategoryTitle: categoryTitle)
+            reloadDataFromStore()
+        } catch {
+            assertionFailure("Failed to update tracker: \(error)")
+        }
+    }
+
+    private func deleteTracker(_ tracker: Tracker) {
+        do {
+            try categoryStore.deleteTracker(id: tracker.id)
+            reloadDataFromStore()
+        } catch {
+            assertionFailure("Failed to delete tracker: \(error)")
+        }
+    }
+
+    private func editTracker(_ tracker: Tracker, categoryTitle: String) {
+        let editViewController = CreateTrackerViewController(
+            tracker: tracker,
+            categoryTitle: categoryTitle
+        )
+        editViewController.delegate = self
+        present(editViewController, animated: true)
+    }
+
+    private func confirmDeleteTracker(_ tracker: Tracker) {
+        let alert = UIAlertController(
+            title: nil,
+            message: NSLocalizedString("deleteTracker.message", comment: ""),
+            preferredStyle: .actionSheet
+        )
+
+        alert.addAction(
+            UIAlertAction(
+                title: NSLocalizedString("contextMenu.delete", comment: ""),
+                style: .destructive
+            ) { [weak self] _ in
+                self?.deleteTracker(tracker)
+            }
+        )
+
+        alert.addAction(
+            UIAlertAction(
+                title: NSLocalizedString("createTracker.cancel", comment: ""),
+                style: .cancel
+            )
+        )
+
+        if let popover = alert.popoverPresentationController {
+            popover.sourceView = view
+            popover.sourceRect = CGRect(
+                x: view.bounds.midX,
+                y: view.bounds.midY,
+                width: 0,
+                height: 0
+            )
+            popover.permittedArrowDirections = []
+        }
+
+        present(alert, animated: true)
+    }
+
+    private func tracker(at indexPath: IndexPath) -> (tracker: Tracker, categoryTitle: String) {
+        let category = visibleCategories[indexPath.section]
+        let tracker = category.trackers[indexPath.item]
+        return (tracker, category.title)
+    }
+
     @objc private func datePickerValueChanged() {
         currentDate = datePicker.date
         updateCompletedTrackerIDs()
-        updateVisibleTrackers()
+        updateVisibleCategories()
     }
 
     @objc private func searchTextChanged() {
         searchText = searchTextField.text ?? ""
-        updateVisibleTrackers()
+        updateVisibleCategories()
     }
 
     @objc private func plusButtonTapped() {
+        analyticsService.reportClick(item: "add_track")
         let createViewController = CreateTrackerViewController()
         createViewController.delegate = self
         present(createViewController, animated: true)
+    }
+
+    @objc private func filtersButtonTapped() {
+        analyticsService.reportClick(item: "filter")
+        let filtersViewController = FiltersViewController(currentFilter: currentFilter)
+        filtersViewController.delegate = self
+        present(filtersViewController, animated: true)
+    }
+
+    private func applyFilterOption(_ option: FilterListOption) {
+        switch option {
+        case .all:
+            currentFilter = .all
+        case .today:
+            currentFilter = .all
+            currentDate = Date()
+            datePicker.date = currentDate
+            updateCompletedTrackerIDs()
+        case .completed:
+            currentFilter = .completed
+        case .incomplete:
+            currentFilter = .incomplete
+        }
+
+        updateVisibleCategories()
     }
 }
 
 extension TrackersViewController: UICollectionViewDataSource {
 
+    func numberOfSections(in collectionView: UICollectionView) -> Int {
+        visibleCategories.count
+    }
+
     func collectionView(
         _ collectionView: UICollectionView,
         numberOfItemsInSection section: Int
     ) -> Int {
-        visibleTrackers.count
+        visibleCategories[section].trackers.count
     }
 
     func collectionView(
@@ -335,7 +664,7 @@ extension TrackersViewController: UICollectionViewDataSource {
             return UICollectionViewCell()
         }
 
-        let tracker = visibleTrackers[indexPath.item]
+        let tracker = visibleCategories[indexPath.section].trackers[indexPath.item]
 
         cell.configure(
             with: tracker,
@@ -345,14 +674,74 @@ extension TrackersViewController: UICollectionViewDataSource {
         )
 
         cell.onPlusButtonTapped = { [weak self] in
+            self?.analyticsService.reportClick(item: "track")
             self?.toggleTracker(tracker)
         }
-
         return cell
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        viewForSupplementaryElementOfKind kind: String,
+        at indexPath: IndexPath
+    ) -> UICollectionReusableView {
+        guard kind == UICollectionView.elementKindSectionHeader,
+              let header = collectionView.dequeueReusableSupplementaryView(
+                  ofKind: kind,
+                  withReuseIdentifier: CollectionHeaderView.reuseIdentifier,
+                  for: indexPath
+              ) as? CollectionHeaderView else {
+            return UICollectionReusableView()
+        }
+
+        header.configure(title: visibleCategories[indexPath.section].title)
+        return header
     }
 }
 
 extension TrackersViewController: UICollectionViewDelegateFlowLayout {
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        contextMenuConfigurationForItemAt indexPath: IndexPath,
+        point: CGPoint
+    ) -> UIContextMenuConfiguration? {
+        let item = tracker(at: indexPath)
+
+        return UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { [weak self] _ in
+
+            let editAction = UIAction(
+                title: NSLocalizedString("contextMenu.edit", comment: "")
+            ) { [weak self] _ in
+                self?.analyticsService.reportClick(item: "edit")
+                self?.editTracker(
+                    item.tracker,
+                    categoryTitle: item.categoryTitle
+                )
+            }
+
+            let deleteAction = UIAction(
+                title: NSLocalizedString("contextMenu.delete", comment: ""),
+                attributes: .destructive
+            ) { [weak self] _ in
+                self?.analyticsService.reportClick(item: "delete")
+                self?.confirmDeleteTracker(item.tracker)
+            }
+
+            return UIMenu(children: [
+                editAction,
+                deleteAction
+            ])
+        }
+    }
+
+    func collectionView(
+        _ collectionView: UICollectionView,
+        layout collectionViewLayout: UICollectionViewLayout,
+        referenceSizeForHeaderInSection section: Int
+    ) -> CGSize {
+        CGSize(width: collectionView.bounds.width, height: 30)
+    }
 
     func collectionView(
         _ collectionView: UICollectionView,
@@ -372,6 +761,17 @@ extension TrackersViewController: CreateTrackerViewControllerDelegate {
 
     func didCreateTracker(_ tracker: Tracker, categoryTitle: String) {
         addTracker(tracker, toCategoryWithTitle: categoryTitle)
+    }
+
+    func didUpdateTracker(_ tracker: Tracker, categoryTitle: String) {
+        updateTracker(tracker, categoryTitle: categoryTitle)
+    }
+}
+
+extension TrackersViewController: FiltersViewControllerDelegate {
+
+    func didSelectFilter(_ option: FilterListOption) {
+        applyFilterOption(option)
     }
 }
 

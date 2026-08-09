@@ -17,17 +17,17 @@ final class NewCategoryViewController: UIViewController {
 
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Новая категория"
+        label.text = NSLocalizedString("category.new.title", comment: "")
         label.font = .systemFont(ofSize: 16, weight: .medium)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
 
     private lazy var nameTextField: UITextField = {
         let textField = UITextField()
-        textField.placeholder = "Введите название категории"
-        textField.backgroundColor = AppDesign.containerBackgroundColor
+        textField.placeholder = NSLocalizedString("category.name.placeholder", comment: "")
+        textField.backgroundColor = AppDesign.containerBackground
         textField.layer.cornerRadius = AppDesign.containerCornerRadius
         textField.layer.masksToBounds = true
         textField.returnKeyType = .done
@@ -43,7 +43,7 @@ final class NewCategoryViewController: UIViewController {
 
     private lazy var doneButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Готово", for: .normal)
+        button.setTitle(NSLocalizedString("schedule.done", comment: ""), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = Self.disabledButtonColor
         button.layer.cornerRadius = 16
@@ -66,11 +66,26 @@ final class NewCategoryViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .white
         setupSubviews()
         setupConstraints()
         setupBindings()
         setupActions()
+        applyAppearance()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -129,7 +144,7 @@ final class NewCategoryViewController: UIViewController {
 
     private func showError(_ message: String) {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("alert.ok", comment: ""), style: .default))
         present(alert, animated: true)
     }
 

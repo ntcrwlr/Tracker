@@ -32,6 +32,21 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.makeKeyAndVisible()
     }
 
+    func sceneWillEnterForeground(_ scene: UIScene) {
+        refreshTabBarLocalizedTitles()
+    }
+
+    private func refreshTabBarLocalizedTitles() {
+        guard let tabBarController = window?.rootViewController as? UITabBarController,
+              let viewControllers = tabBarController.viewControllers,
+              viewControllers.count >= 2 else {
+            return
+        }
+
+        viewControllers[0].tabBarItem.title = NSLocalizedString("trackers.title", comment: "")
+        viewControllers[1].tabBarItem.title = NSLocalizedString("tab.statistics", comment: "")
+    }
+
     private func makeOnboardingViewController() -> UIViewController {
         let onboardingViewController = OnboardingViewController()
         onboardingViewController.onFinish = { [weak self] in
@@ -55,13 +70,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     private func makeTabBarController() -> UITabBarController {
         let trackersViewController = TrackersViewController()
         trackersViewController.tabBarItem = makeTabBarItem(
-            title: "Трекеры",
+            title: NSLocalizedString("trackers.title", comment: ""),
             systemImageName: AppSymbol.trackers
         )
         
         let statisticsViewController = StatisticsViewController()
         statisticsViewController.tabBarItem = makeTabBarItem(
-            title: "Статистика",
+            title: NSLocalizedString("tab.statistics", comment: ""),
             imageName: AppSymbol.statistics
         )
         
@@ -71,7 +86,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             UINavigationController(rootViewController: statisticsViewController)
         ]
         
-        configureTabBarAppearance(tabBarController.tabBar)
+        AppDesign.configureTabBarAppearance(tabBarController.tabBar)
 
         return tabBarController
     }
@@ -90,27 +105,5 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             image: UIImage(named: imageName),
             selectedImage: UIImage(named: imageName)
         )
-    }
-
-    private func configureTabBarAppearance(_ tabBar: UITabBar) {
-        let selectedColor = UIColor(red: 0.216, green: 0.447, blue: 0.898, alpha: 1)
-        let unselectedColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
-
-        tabBar.tintColor = selectedColor
-        tabBar.unselectedItemTintColor = unselectedColor
-        tabBar.backgroundColor = .white
-
-        let appearance = UITabBarAppearance()
-        appearance.configureWithOpaqueBackground()
-        appearance.backgroundColor = .white
-        appearance.shadowColor = UIColor(red: 0.827, green: 0.827, blue: 0.827, alpha: 1)
-
-        [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance].forEach { itemAppearance in
-            itemAppearance.normal.iconColor = unselectedColor
-            itemAppearance.selected.iconColor = selectedColor
-        }
-
-        tabBar.standardAppearance = appearance
-        tabBar.scrollEdgeAppearance = appearance
     }
 }

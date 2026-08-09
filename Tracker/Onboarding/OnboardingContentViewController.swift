@@ -17,13 +17,29 @@ final class OnboardingContentViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         
-        view.backgroundColor = .white
+        view.backgroundColor = AppDesign.backgroundMain
         
         setupImageView()
         setupTitle()
+        applyAppearance()
         
         imageView.image = page?.image
         titleLabel.text = page?.title
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
     }
     
     private func setupImageView() {
@@ -49,7 +65,7 @@ final class OnboardingContentViewController: UIViewController {
         titleLabel.numberOfLines = 0
         titleLabel.textAlignment = .center
         titleLabel.font = .systemFont(ofSize: 32, weight: .bold)
-        titleLabel.textColor = .black
+        titleLabel.textColor = AppDesign.labelPrimary
         
         view.addSubview(titleLabel)
         

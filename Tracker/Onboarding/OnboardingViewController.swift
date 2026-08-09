@@ -15,15 +15,15 @@ final class OnboardingViewController: UIViewController {
         let control = UIPageControl()
         control.numberOfPages = 2
         control.currentPage = 0
-        control.currentPageIndicatorTintColor = .black
-        control.pageIndicatorTintColor = UIColor(red: 0.682, green: 0.686, blue: 0.706, alpha: 1)
+        control.currentPageIndicatorTintColor = AppDesign.labelPrimary
+        control.pageIndicatorTintColor = AppDesign.searchPlaceholder
         control.translatesAutoresizingMaskIntoConstraints = false
         return control
     }()
 
     private let actionButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Вот это технологии!", for: .normal)
+        button.setTitle(NSLocalizedString("onboarding.button", comment: ""), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = .black
         button.layer.cornerRadius = 16
@@ -40,11 +40,12 @@ final class OnboardingViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .white
+        view.backgroundColor = AppDesign.backgroundMain
 
         setupPageViewController()
         setupButton()
         setupPageControl()
+        applyAppearance()
 
         view.bringSubviewToFront(pageControl)
         view.bringSubviewToFront(actionButton)
@@ -54,6 +55,22 @@ final class OnboardingViewController: UIViewController {
             action: #selector(buttonTapped),
             for: .touchUpInside
         )
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        pageControl.currentPageIndicatorTintColor = AppDesign.labelPrimary
+        pageControl.pageIndicatorTintColor = AppDesign.searchPlaceholder
     }
 
     private func setupPageViewController() {

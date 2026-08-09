@@ -67,6 +67,15 @@ final class TrackerCategoryStore: NSObject {
         try trackerStore.addTracker(tracker, to: categoryCoreData)
     }
 
+    func updateTracker(_ tracker: Tracker, toCategoryTitle title: String) throws {
+        let categoryCoreData = try fetchOrCreateCategory(title: title)
+        try trackerStore.updateTracker(tracker, category: categoryCoreData)
+    }
+
+    func deleteTracker(id: UUID) throws {
+        try trackerStore.deleteTracker(id: id)
+    }
+
     func addCategory(_ category: TrackerCategory) throws {
         let categoryCoreData = try fetchOrCreateCategory(title: category.title)
 

@@ -6,6 +6,21 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		954E8A723027D0A600C740EA /* AppMetricaAdSupport in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A713027D0A600C740EA /* AppMetricaAdSupport */; };
+		954E8A743027D0A600C740EA /* AppMetricaAnalytics in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A733027D0A600C740EA /* AppMetricaAnalytics */; };
+		954E8A763027D0A600C740EA /* AppMetricaCore in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A753027D0A600C740EA /* AppMetricaCore */; };
+		954E8A783027D0A600C740EA /* AppMetricaCrashes in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A773027D0A600C740EA /* AppMetricaCrashes */; };
+		954E8A7A3027D0A600C740EA /* AppMetricaIDSync in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A793027D0A600C740EA /* AppMetricaIDSync */; };
+		954E8A7C3027D0A600C740EA /* AppMetricaLibraryAdapter in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A7B3027D0A600C740EA /* AppMetricaLibraryAdapter */; };
+		954E8A7E3027D0A600C740EA /* AppMetricaProductFlow in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A7D3027D0A600C740EA /* AppMetricaProductFlow */; };
+		954E8A803027D0A600C740EA /* AppMetricaScreenshot in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A7F3027D0A600C740EA /* AppMetricaScreenshot */; };
+		954E8A823027D0A600C740EA /* AppMetricaWebKit in Frameworks */ = {isa = PBXBuildFile; productRef = 954E8A813027D0A600C740EA /* AppMetricaWebKit */; };
+		95795FA73027A39A0011BEA6 /* InlineSnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 95795FA63027A39A0011BEA6 /* InlineSnapshotTesting */; };
+		95795FA93027A39A0011BEA6 /* SnapshotTesting in Frameworks */ = {isa = PBXBuildFile; productRef = 95795FA83027A39A0011BEA6 /* SnapshotTesting */; };
+		95795FAB3027A39A0011BEA6 /* SnapshotTestingCustomDump in Frameworks */ = {isa = PBXBuildFile; productRef = 95795FAA3027A39A0011BEA6 /* SnapshotTestingCustomDump */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		9514F2452FD5D6E60005B773 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -65,6 +80,15 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				954E8A803027D0A600C740EA /* AppMetricaScreenshot in Frameworks */,
+				954E8A783027D0A600C740EA /* AppMetricaCrashes in Frameworks */,
+				954E8A763027D0A600C740EA /* AppMetricaCore in Frameworks */,
+				954E8A7A3027D0A600C740EA /* AppMetricaIDSync in Frameworks */,
+				954E8A723027D0A600C740EA /* AppMetricaAdSupport in Frameworks */,
+				954E8A7C3027D0A600C740EA /* AppMetricaLibraryAdapter in Frameworks */,
+				954E8A7E3027D0A600C740EA /* AppMetricaProductFlow in Frameworks */,
+				954E8A823027D0A600C740EA /* AppMetricaWebKit in Frameworks */,
+				954E8A743027D0A600C740EA /* AppMetricaAnalytics in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -72,6 +96,9 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				95795FAB3027A39A0011BEA6 /* SnapshotTestingCustomDump in Frameworks */,
+				95795FA73027A39A0011BEA6 /* InlineSnapshotTesting in Frameworks */,
+				95795FA93027A39A0011BEA6 /* SnapshotTesting in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -125,6 +152,15 @@
 			);
 			name = Tracker;
 			packageProductDependencies = (
+				954E8A713027D0A600C740EA /* AppMetricaAdSupport */,
+				954E8A733027D0A600C740EA /* AppMetricaAnalytics */,
+				954E8A753027D0A600C740EA /* AppMetricaCore */,
+				954E8A773027D0A600C740EA /* AppMetricaCrashes */,
+				954E8A793027D0A600C740EA /* AppMetricaIDSync */,
+				954E8A7B3027D0A600C740EA /* AppMetricaLibraryAdapter */,
+				954E8A7D3027D0A600C740EA /* AppMetricaProductFlow */,
+				954E8A7F3027D0A600C740EA /* AppMetricaScreenshot */,
+				954E8A813027D0A600C740EA /* AppMetricaWebKit */,
 			);
 			productName = Tracker;
 			productReference = 9514F22E2FD5D6E40005B773 /* Tracker.app */;
@@ -148,6 +184,9 @@
 			);
 			name = TrackerTests;
 			packageProductDependencies = (
+				95795FA63027A39A0011BEA6 /* InlineSnapshotTesting */,
+				95795FA83027A39A0011BEA6 /* SnapshotTesting */,
+				95795FAA3027A39A0011BEA6 /* SnapshotTestingCustomDump */,
 			);
 			productName = TrackerTests;
 			productReference = 9514F2442FD5D6E60005B773 /* TrackerTests.xctest */;
@@ -205,9 +244,14 @@
 			knownRegions = (
 				en,
 				Base,
+				ru,
 			);
 			mainGroup = 9514F2252FD5D6E40005B773;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				95795FA53027A39A0011BEA6 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */,
+				954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 9514F22F2FD5D6E40005B773 /* Products */;
 			projectDirPath = "";
@@ -351,6 +395,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -415,6 +460,7 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_LOCALIZABILITY_NONLOCALIZED = YES;
 				CLANG_ANALYZER_NONNULL = YES;
 				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
 				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
@@ -591,6 +637,88 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/appmetrica/appmetrica-sdk-ios";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 6.6.0;
+			};
+		};
+		95795FA53027A39A0011BEA6 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/pointfreeco/swift-snapshot-testing";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.19.4;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		954E8A713027D0A600C740EA /* AppMetricaAdSupport */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaAdSupport;
+		};
+		954E8A733027D0A600C740EA /* AppMetricaAnalytics */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaAnalytics;
+		};
+		954E8A753027D0A600C740EA /* AppMetricaCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaCore;
+		};
+		954E8A773027D0A600C740EA /* AppMetricaCrashes */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaCrashes;
+		};
+		954E8A793027D0A600C740EA /* AppMetricaIDSync */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaIDSync;
+		};
+		954E8A7B3027D0A600C740EA /* AppMetricaLibraryAdapter */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaLibraryAdapter;
+		};
+		954E8A7D3027D0A600C740EA /* AppMetricaProductFlow */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaProductFlow;
+		};
+		954E8A7F3027D0A600C740EA /* AppMetricaScreenshot */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaScreenshot;
+		};
+		954E8A813027D0A600C740EA /* AppMetricaWebKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 954E8A703027D0A600C740EA /* XCRemoteSwiftPackageReference "appmetrica-sdk-ios" */;
+			productName = AppMetricaWebKit;
+		};
+		95795FA63027A39A0011BEA6 /* InlineSnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 95795FA53027A39A0011BEA6 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = InlineSnapshotTesting;
+		};
+		95795FA83027A39A0011BEA6 /* SnapshotTesting */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 95795FA53027A39A0011BEA6 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTesting;
+		};
+		95795FAA3027A39A0011BEA6 /* SnapshotTestingCustomDump */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 95795FA53027A39A0011BEA6 /* XCRemoteSwiftPackageReference "swift-snapshot-testing" */;
+			productName = SnapshotTestingCustomDump;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 9514F2262FD5D6E40005B773 /* Project object */;
 }

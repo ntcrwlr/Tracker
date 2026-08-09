@@ -20,16 +20,16 @@ final class CategoryListViewController: UIViewController {
 
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.text = "Категория"
+        label.text = NSLocalizedString("category.title", comment: "")
         label.font = .systemFont(ofSize: 16, weight: .medium)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
 
     private let tableContainerView: UIView = {
         let view = UIView()
-        view.backgroundColor = AppDesign.containerBackgroundColor
+        view.backgroundColor = AppDesign.containerBackground
         view.layer.cornerRadius = AppDesign.containerCornerRadius
         view.layer.masksToBounds = true
         view.translatesAutoresizingMaskIntoConstraints = false
@@ -40,7 +40,7 @@ final class CategoryListViewController: UIViewController {
         let tableView = UITableView(frame: .zero, style: .plain)
         tableView.translatesAutoresizingMaskIntoConstraints = false
         tableView.backgroundColor = .clear
-        tableView.separatorColor = AppDesign.separatorColor
+        tableView.separatorColor = AppDesign.adaptiveSeparatorColor
         tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 16)
         tableView.rowHeight = 75
         tableView.dataSource = self
@@ -56,9 +56,9 @@ final class CategoryListViewController: UIViewController {
         imageView.translatesAutoresizingMaskIntoConstraints = false
 
         let label = UILabel()
-        label.text = "Привычки и события можно\nобъединить по смыслу"
+        label.text = NSLocalizedString("category.emptyState", comment: "")
         label.font = .systemFont(ofSize: 12, weight: .medium)
-        label.textColor = .black
+        label.textColor = AppDesign.labelPrimary
         label.textAlignment = .center
         label.numberOfLines = 0
 
@@ -78,7 +78,7 @@ final class CategoryListViewController: UIViewController {
 
     private let addButton: UIButton = {
         let button = UIButton(type: .system)
-        button.setTitle("Добавить категорию", for: .normal)
+        button.setTitle(NSLocalizedString("category.add", comment: ""), for: .normal)
         button.setTitleColor(.white, for: .normal)
         button.backgroundColor = .black
         button.layer.cornerRadius = 16
@@ -100,12 +100,29 @@ final class CategoryListViewController: UIViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
 
-        view.backgroundColor = .white
         setupSubviews()
         setupConstraints()
         setupBindings()
         setupActions()
+        applyAppearance()
         viewModel.viewDidLoad()
+    }
+
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+
+        guard traitCollection.hasDifferentColorAppearance(comparedTo: previousTraitCollection) else {
+            return
+        }
+
+        applyAppearance()
+        tableView.reloadData()
+    }
+
+    private func applyAppearance() {
+        view.backgroundColor = AppDesign.backgroundMain
+        titleLabel.textColor = AppDesign.labelPrimary
+        tableContainerView.backgroundColor = AppDesign.containerBackground
     }
 
     private func setupSubviews() {
@@ -180,7 +197,7 @@ final class CategoryListViewController: UIViewController {
 
     private func showError(_ message: String) {
         let alert = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        alert.addAction(UIAlertAction(title: "ОК", style: .default))
+        alert.addAction(UIAlertAction(title: NSLocalizedString("alert.ok", comment: ""), style: .default))
         present(alert, animated: true)
     }
 

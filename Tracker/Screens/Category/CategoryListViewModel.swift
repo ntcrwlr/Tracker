@@ -75,7 +75,7 @@ final class CategoryListViewModel {
             try categoryStore.addCategory(title: trimmedTitle)
             fetchCategories()
         } catch {
-            onError?("Не удалось сохранить категорию")
+            onError?(NSLocalizedString("error.saveCategory", comment: ""))
         }
     }
 
@@ -84,7 +84,7 @@ final class CategoryListViewModel {
             categories = try categoryStore.fetchCategories()
             onCategoriesChange?()
         } catch {
-            onError?("Не удалось загрузить категории")
+            onError?(NSLocalizedString("error.loadCategories", comment: ""))
         }
     }
 }

@@ -15,6 +15,7 @@ final class ScheduleCell: UITableViewCell {
     let dayLabel: UILabel = {
         let label = UILabel()
         label.font = .systemFont(ofSize: 17)
+        label.textColor = AppDesign.labelPrimary
         label.translatesAutoresizingMaskIntoConstraints = false
         return label
     }()
@@ -33,7 +34,7 @@ final class ScheduleCell: UITableViewCell {
                    reuseIdentifier: reuseIdentifier)
 
         backgroundColor = .clear
-        contentView.backgroundColor = AppDesign.containerBackgroundColor
+        contentView.backgroundColor = AppDesign.containerBackground
         selectionStyle = .none
 
         contentView.addSubview(dayLabel)
@@ -78,6 +79,7 @@ final class ScheduleCell: UITableViewCell {
 
     func configure(day: WeekDay, isSelected: Bool) {
         dayLabel.text = day.title
+        dayLabel.textColor = AppDesign.labelPrimary
         switchControl.isOn = isSelected
     }
 }
