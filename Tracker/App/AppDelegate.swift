@@ -18,7 +18,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         _ = CoreDataStack.shared.persistentContainer
         
         let configuration = AppMetricaConfiguration(
-            apiKey: "46871b14-a3d5-4041-a41b-44519a06f99d"
+            apiKey: "..."
         )
 
         if let configuration {
